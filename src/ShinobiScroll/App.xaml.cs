@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Threading;
+using Timer = System.Threading.Timer;
 using ShinobiScroll.Core;
 
 namespace ShinobiScroll;
@@ -7,6 +8,7 @@ namespace ShinobiScroll;
 public partial class App : Application
 {
     Mutex? only;
+    Timer? watch;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -23,16 +25,18 @@ public partial class App : Application
 
         // A janela só aparece com o jogo aberto. Se ele fechar, o programa volta a esperar.
         int missing = 0;
-        void Check()
+        void Apply(bool open)
         {
-            missing = Native.GameIsOpen() ? 0 : missing + 1;
+            missing = open ? 0 : missing + 1;
             if (missing == 0 && !main.IsVisible) { wait.Hide(); main.Show(); }
             // Três faltas seguidas, para uma troca rápida de janela do jogo não esconder tudo.
             else if (missing > 0 && !wait.IsVisible && (missing >= 3 || !main.IsVisible)) { main.Hide(); wait.Show(); }
         }
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-        timer.Tick += (_, _) => Check();
-        timer.Start();
-        Check();
+        // A procura roda fora da thread da janela: mesmo se o desenho da tela estiver ocupado, o aviso de fechado aparece.
+        watch = new Timer(_ =>
+        {
+            try { bool open = Native.GameIsOpen(); Dispatcher.Invoke(() => Apply(open), DispatcherPriority.Send); }
+            catch (Exception) { } // durante o fechamento, o Dispatcher recusa; não faz mal
+        }, null, TimeSpan.Zero, TimeSpan.FromSeconds(2));
     }
 }

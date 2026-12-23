@@ -31,6 +31,12 @@ A lista de bosses fica só neste computador. Ela não usa os grupos do NinScroll
 
 As [regras](https://www.ninonline.com/forum/rules/) e os [termos](http://www.ninonline.com/tos.php) do Nin Online não falam de timers externos. Só a equipe do jogo pode confirmar que é permitido.
 
+## Onde ficam os dados
+
+O programa guarda o que baixa do NinScroll (catálogo, imagens) em `%LocalAppData%\ShinobiScroll`, **cifrado** com a proteção do Windows (DPAPI), preso à conta do usuário: os arquivos não são imagens nem texto aberto, e uma cópia levada para outra conta ou outro computador não abre. Suas preferências e os timers ficam em `%AppData%\ShinobiScroll`. Nada é enviado para fora.
+
+Isso dificulta a cópia casual, mas não é segurança absoluta: quem roda o programa na própria conta tem os dados na memória. As imagens, aliás, são do Nin Online e já estão públicas no NinScroll; aqui elas só ficam em cache.
+
 ## Créditos
 
 Criador: Eluedes/Taku. Fontes: NinScroll.

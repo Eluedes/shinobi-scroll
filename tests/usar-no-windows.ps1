@@ -139,6 +139,22 @@ Confere ($antes -eq '70%' -and $depois -ne $antes) "o volume muda: $antes para $
 $salvo = Get-Content (Join-Path $env:APPDATA 'ShinobiScroll/config.json') -Raw
 Confere ($salvo -match '"Chime":"taiko"' -and $salvo -notmatch '"Volume":70[,}]') 'guarda o som e o volume'
 Clica 'CreditsButton'; [void](Acha $PorId 'CreditsAuthor'); $d = (Acha $PorId 'DataDate').Current.Name; Confere ($d -match '^Dados d') "dados: $d"; Foto '5-creditos'; Clica 'CreditsClose'; [void](Acha $PorId 'wooden-katana')
+
+# Seguranca: nada no cache pode ser imagem ou texto aberto. O catalogo baixado tem que estar cifrado.
+$cache = Join-Path $env:LOCALAPPDATA 'ShinobiScroll'
+$arquivos = Get-ChildItem $cache -Recurse -File
+Write-Host "cache: $(($arquivos | ForEach-Object { $_.FullName.Substring($cache.Length) + '(' + $_.Length + ')' }) -join ', ')"
+function Inicio($arq) { $f = [IO.File]::OpenRead($arq); $b = New-Object byte[] 4; [void]$f.Read($b, 0, 4); $f.Close(); return $b }
+$abertas = $arquivos | Where-Object { $_.Extension -in '.png', '.jpg', '.jpeg', '.gif' -or ((Inicio $_.FullName)[0] -eq 0x89 -and (Inicio $_.FullName)[1] -eq 0x50) }
+Confere (-not $abertas) "cache sem imagens abertas (achei: $($abertas.Name -join ', '))"
+$imgs = $arquivos | Where-Object { $_.FullName -like '*\imagens\*' }
+Confere ($imgs.Count -gt 0) "o programa baixou e guardou imagens em cache ($($imgs.Count))"
+Confere (($imgs | Where-Object { $_.Extension -ne '.dat' }).Count -eq 0) 'as imagens em cache tem nome embaralhado .dat'
+if ($d -match '^Dados d') {
+  $cat = Join-Path $cache 'catalogo.json'
+  Confere ((Inicio $cat)[0] -ne 0x7B) 'o catalogo baixado fica cifrado, nao comeca com {'
+  Foto '7-cache-cifrado'
+}
 Clica 'CompactButton'; Start-Sleep 1; Foto '6-compacta'
 Clica 'CloseButton'; Confere ($app.WaitForExit(5000)) 'fecha'
 
