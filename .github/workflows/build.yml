@@ -35,6 +35,19 @@ jobs:
           $h = (Get-FileHash publish/ShinobiScroll.exe -Algorithm SHA256).Hash.ToLower()
           "$h  ShinobiScroll.exe" | Out-File publish/SHA256.txt -Encoding ascii
           Get-Content publish/SHA256.txt
+      # A cada envio para um PR, publica o .exe zipado em um Release de previa daquele PR.
+      - if: github.event_name == 'pull_request'
+        name: Anexa a previa do .exe ao Release do PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        shell: pwsh
+        run: |
+          Compress-Archive -Path publish/ShinobiScroll.exe, publish/SHA256.txt -DestinationPath ShinobiScroll.zip -Force
+          $tag = "pr$env:PR"
+          gh release delete $tag --cleanup-tag --yes 2>$null
+          gh release create $tag ShinobiScroll.zip --prerelease --target $env:SHA --title "Shinobi Scroll - previa do PR #$env:PR" --notes "Previa automatica, gerada a cada envio para o PR #$env:PR. Nao e uma versao final; as finais saem nas tags v*."
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ShinobiScroll

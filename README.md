@@ -47,6 +47,10 @@ A moldura, os botões e os ícones são desenhados no próprio código, no estil
 
 `dotnet publish src/ShinobiScroll/ShinobiScroll.csproj -c Release -o publish`
 
+## Versões
+
+Cada envio para um Pull Request gera, no **Release** do repositório, uma prévia do `.exe` zipado (marcada como *pre-release*). As versões finais saem quando é criada uma tag `v*`.
+
 ## Licença e créditos
 
 O código é de Eluedes (Rafael Guedes do Lago) e Taku, sob a **PolyForm Noncommercial License 1.0.0** (ver [LICENSE](LICENSE)): livre para uso não comercial, mantendo os créditos, e sem uso para ganhar dinheiro. Não é "código aberto" no sentido estrito (que permitiria uso comercial), e sim **código disponível** para fins não comerciais.
