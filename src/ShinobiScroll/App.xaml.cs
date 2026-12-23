@@ -28,6 +28,7 @@ public partial class App : Application
         void Apply(bool open)
         {
             missing = open ? 0 : missing + 1;
+            if (main.InTray) return; // o usuário minimizou para a bandeja: não reabre nem troca as janelas sozinho
             if (missing == 0 && !main.IsVisible) { wait.Hide(); main.Show(); }
             // Três faltas seguidas, para uma troca rápida de janela do jogo não esconder tudo.
             else if (missing > 0 && !wait.IsVisible && (missing >= 3 || !main.IsVisible)) { main.Hide(); wait.Show(); }

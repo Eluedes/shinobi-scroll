@@ -35,6 +35,15 @@ jobs:
           $h = (Get-FileHash publish/ShinobiScroll.exe -Algorithm SHA256).Hash.ToLower()
           "$h  ShinobiScroll.exe" | Out-File publish/SHA256.txt -Encoding ascii
           Get-Content publish/SHA256.txt
+      - name: Monta a pasta de distribuicao (.exe + licenca + SHA256)
+        shell: pwsh
+        run: |
+          $dir = "Shinobi Scroll"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Copy-Item publish/ShinobiScroll.exe $dir
+          Copy-Item publish/SHA256.txt $dir
+          Copy-Item LICENSE "$dir/LICENSE.txt"
+          Compress-Archive -Path $dir -DestinationPath ShinobiScroll.zip -Force
       # A cada envio para um PR, publica o .exe zipado em um Release de previa daquele PR.
       - if: github.event_name == 'pull_request'
         name: Anexa a previa do .exe ao Release do PR
@@ -44,10 +53,16 @@ jobs:
           SHA: ${{ github.event.pull_request.head.sha }}
         shell: pwsh
         run: |
-          Compress-Archive -Path publish/ShinobiScroll.exe, publish/SHA256.txt -DestinationPath ShinobiScroll.zip -Force
           $tag = "pr$env:PR"
           gh release delete $tag --cleanup-tag --yes 2>$null
-          gh release create $tag ShinobiScroll.zip --prerelease --target $env:SHA --title "Shinobi Scroll - previa do PR #$env:PR" --notes "Previa automatica, gerada a cada envio para o PR #$env:PR. Nao e uma versao final; as finais saem nas tags v*."
+          $notes = @"
+          Versão de teste gerada automaticamente a cada atualização deste Pull Request. **Não é a versão final** — serve só para experimentar o que está em desenvolvimento.
+
+          **Como usar:** baixe o **ShinobiScroll.zip** em *Assets*, extraia a pasta e abra **Shinobi Scroll\ShinobiScroll.exe** com o Nin Online aberto.
+
+          As versões finais saem nas tags v* (ex.: v1.5.0) e ficam na página de Releases.
+          "@
+          gh release create $tag ShinobiScroll.zip --prerelease --target $env:SHA --title "Shinobi Scroll — prévia do PR #$env:PR" --notes $notes
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ShinobiScroll
@@ -63,4 +78,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         shell: pwsh
-        run: gh release create $env:TAG publish/ShinobiScroll.exe publish/SHA256.txt --draft --title $env:TAG --generate-notes
+        run: |
+          $notes = @"
+          Timer de bosses e busca de itens para o Nin Online, numa janela transparente por cima do jogo.
+
+          ## Como usar
+          1. Baixe o **ShinobiScroll.zip** em *Assets* e extraia a pasta.
+          2. Abra **Shinobi Scroll\ShinobiScroll.exe** (não precisa instalar; Windows 10 e 11).
+          3. Abra o Nin Online — a janela aparece sozinha por cima do jogo.
+
+          ## Antivírus / SmartScreen
+          O **.exe não tem assinatura digital**, então o Windows pode mostrar um alerta ("O Windows protegeu o seu PC"). Clique em **Mais informações → Executar assim mesmo**. Para conferir que o arquivo é exatamente o que foi gerado aqui, compare o hash do **SHA256.txt**.
+
+          Dados e imagens de bosses, monstros e itens: [NinScroll](https://ninscroll.app). Projeto de fã, sem vínculo com o Nin Online.
+          "@
+          gh release create $env:TAG ShinobiScroll.zip publish/ShinobiScroll.exe publish/SHA256.txt --draft --title "Shinobi Scroll $env:TAG" --notes $notes

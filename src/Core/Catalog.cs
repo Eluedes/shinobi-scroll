@@ -70,7 +70,7 @@ public sealed class Entry
 }
 
 /// <summary>Uma linha da ficha. Item preenchido quer dizer que a linha abre a ficha dele.</summary>
-public sealed record Line(string Title, string Right = "", string Detail = "", Entry? Item = null);
+public sealed record Line(string Title, string Right = "", string Detail = "", Entry? Item = null, string Map = "");
 public sealed record Section(string Title, IReadOnlyList<Line> Lines);
 
 public sealed class Catalog
@@ -175,6 +175,8 @@ public sealed class Catalog
         select (l, t);
 
     List<string> Maps(Entry e) => [.. Linked(e, "locatedIn", "places").Select(x => x.Target.Name).Distinct()];
+    // Mapas como linhas clicáveis: cada uma leva o "slug" do lugar (o Id), que vira a URL do mapa no ninscroll.
+    List<Line> MapLines(Entry e) => [.. Linked(e, "locatedIn", "places").Select(x => (x.Target.Name, x.Target.Id)).Distinct().Select(m => new Line(m.Name, Map: m.Id))];
     static string MapText(List<string> maps, string? missing = null) => maps.Count > 0 ? L.T("Mapa: ", "Map: ", "Mapa: ") + string.Join(", ", maps) : missing ?? NoMap;
 
     public string BossDetail(Entry boss)
@@ -208,7 +210,7 @@ public sealed class Catalog
         var drops = Linked(monster, "drops").OrderByDescending(x => x.Link.Chance ?? -1).ThenBy(x => x.Target.Name, StringComparer.Ordinal)
             .Select(x => new Line(x.Target.Name, Odds(x.Link), x.Target.Category == "items" ? ItemDetail(x.Target) : L.T("Título", "Title", "Título"), x.Target.Category == "items" ? x.Target : null)).ToList();
         if (drops.Count == 0) drops.Add(new(L.T("O NinScroll ainda não informa drops.", "NinScroll lists no drops yet.", "NinScroll todavía no indica objetos.")));
-        var maps = Maps(monster).Select(m => new Line(m)).ToList();
+        var maps = MapLines(monster);
         if (maps.Count == 0) maps.Add(new(monster.InStoryArc ? L.T("Aparece em arco de história", "Appears in a story arc", "Aparece en un arco de historia") : NoMap));
         return [new(L.T("O que dropa", "Drops", "Qué suelta"), drops), new(L.T("Onde fica", "Where to find it", "Dónde está"), maps)];
     }
@@ -234,8 +236,8 @@ public sealed class Catalog
         var places = Linked(item, "locatedIn", "places").ToList();
         foreach (var (title, gathered) in new[] { (L.T("Coleta", "Gathering", "Recolección"), true), (L.T("Onde conseguir", "Where to get it", "Dónde conseguirlo"), false) })
         {
-            var maps = places.Where(x => x.Link.Source == "client-resource" == gathered).Select(x => x.Target.Name).Distinct().ToList();
-            Add(title, maps.Select(m => new Line(m)));
+            var maps = places.Where(x => x.Link.Source == "client-resource" == gathered).Select(x => (x.Target.Name, x.Target.Id)).Distinct().ToList();
+            Add(title, maps.Select(m => new Line(m.Name, Map: m.Id)));
         }
         Add(L.T("Domar", "Taming", "Domar"), Linked(item, "tamedFrom").Select(Creature));
         Add(L.T("À venda", "Sold at", "A la venta"), Linked(item, "soldAt").Concat(Linked(item, "soldBy")).GroupBy(x => x.Target.Name).Select(g => g.First().Target)
