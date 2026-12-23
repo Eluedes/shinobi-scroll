@@ -63,6 +63,8 @@
           <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="White"/></Trigger>
         </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
     </Style>
+    <!-- Opção não escolhida, ao lado de uma escolhida que usa o estilo Main. -->
+    <Style x:Key="Choice" TargetType="Button" BasedOn="{StaticResource Flat}"><Setter Property="Background" Value="{StaticResource Slot}"/><Setter Property="BorderBrush" Value="#8A9088"/><Setter Property="BorderThickness" Value="1"/></Style>
     <!-- Bandeiras do botão de idioma. -->
     <DrawingImage x:Key="Flag-pt"><DrawingImage.Drawing><DrawingGroup ClipGeometry="M0,0 H21 V14 H0 Z"><GeometryDrawing Brush="#009B3A" Geometry="M0,0 H21 V14 H0 Z"/><GeometryDrawing Brush="#FEDF00" Geometry="M10.5,1.4 L19.4,7 L10.5,12.6 L1.6,7 Z"/><GeometryDrawing Brush="#002776" Geometry="M7.1,7 A3.4,3.4 0 1 1 13.9,7 A3.4,3.4 0 1 1 7.1,7 Z"/><GeometryDrawing Brush="White" Geometry="M7.2,6 Q11,5.6 13.7,8 L13.4,8.9 Q10.6,6.6 7.1,7 Z"/></DrawingGroup></DrawingImage.Drawing></DrawingImage>
     <DrawingImage x:Key="Flag-en"><DrawingImage.Drawing><DrawingGroup ClipGeometry="M0,0 H21 V14 H0 Z"><GeometryDrawing Brush="White" Geometry="M0,0 H21 V14 H0 Z"/><GeometryDrawing Brush="#B22234" Geometry="M0,0 H21 V2 H0 Z M0,4 H21 V6 H0 Z M0,8 H21 V10 H0 Z M0,12 H21 V14 H0 Z"/><GeometryDrawing Brush="#3C3B6E" Geometry="M0,0 H9.5 V8 H0 Z"/><GeometryDrawing Brush="White" Geometry="M1.2,1.2 h1 v1 h-1 Z M4.2,1.2 h1 v1 h-1 Z M7.2,1.2 h1 v1 h-1 Z M1.2,3.5 h1 v1 h-1 Z M4.2,3.5 h1 v1 h-1 Z M7.2,3.5 h1 v1 h-1 Z M1.2,5.8 h1 v1 h-1 Z M4.2,5.8 h1 v1 h-1 Z M7.2,5.8 h1 v1 h-1 Z"/></DrawingGroup></DrawingImage.Drawing></DrawingImage>

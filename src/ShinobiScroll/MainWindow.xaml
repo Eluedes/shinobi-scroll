@@ -32,6 +32,15 @@
           <Button x:Name="SiteButton" DockPanel.Dock="Right" Style="{StaticResource Main}" Content="NinScroll" FontSize="12" Height="24" Padding="8,0" Margin="6,6,0,6"/>
           <Slider x:Name="BackSlider" Minimum="5" Maximum="100" LargeChange="10" VerticalAlignment="Center"/>
         </DockPanel>
+        <StackPanel x:Name="SoundPanel" DockPanel.Dock="Bottom" Background="{StaticResource Band}" Visibility="Collapsed">
+          <DockPanel Margin="8,8,8,4">
+            <Button x:Name="SoundSwitch" DockPanel.Dock="Right" Style="{StaticResource Main}" FontSize="12" MinWidth="70" Height="24" Padding="8,0"/>
+            <TextBlock x:Name="VolumeLabel" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+            <TextBlock x:Name="VolumeText" DockPanel.Dock="Right" Style="{StaticResource Small}" Width="38" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <Slider x:Name="VolumeSlider" Minimum="5" Maximum="100" LargeChange="10" VerticalAlignment="Center"/>
+          </DockPanel>
+          <UniformGrid x:Name="SoundChoices" Rows="1" Margin="6,0,6,6"/>
+        </StackPanel>
         <TextBlock x:Name="Notice" DockPanel.Dock="Bottom" Style="{StaticResource Small}" Margin="8,4" Visibility="Collapsed"/>
         <Grid>
           <DockPanel x:Name="BossesPage">

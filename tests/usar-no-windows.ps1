@@ -65,7 +65,11 @@ function Janela($id) {
   Foto 'falha'
   Write-Host "programa: pid $($app.Id), fechou: $($app.HasExited), respondendo: $($app.Responding)"
   Write-Host "janelas visiveis: $([U]::Janelas())"
-  foreach ($w in [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $dono)) { Write-Host "vista pelo teste: $($w.Current.Name), $($w.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition).Count) partes" }
+  foreach ($vez in 1..3) {
+    $app.Refresh(); Write-Host "cpu usada: $($app.TotalProcessorTime.TotalSeconds) s, fila de janelas: $([U]::Janelas())"
+    foreach ($w in [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $dono)) { Write-Host "vista pelo teste: '$($w.Current.Name)' $($w.Current.ClassName) $($w.Current.BoundingRectangle):" (($w.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.AutomationId + '=' + $_.Current.Name }) -join ' | ') }
+    Start-Sleep 3
+  }
   throw "FALHOU: nenhuma janela com $id"
 }
 function Tempo($boss) { (Acha $PorId "tempo-$boss").Current.Name }
@@ -128,7 +132,12 @@ Clica 'ItemsTab'; Clica 'ItemSearch'
 [System.Windows.Forms.SendKeys]::SendWait('blood katana'); Start-Sleep 1
 Clica 'blood-katana'; Start-Sleep 2
 [void](Acha $PorId 'wooden-katana'); Foto '3-item'
-Clica 'SoundBox'; Confere ((Acha $PorId 'SoundBox').Current.Name -eq 'Som desligado') 'o icone desliga o som'; Foto '4-mudo'; Clica 'SoundBox'
+Clica 'SoundBox'; Clica 'SoundSwitch'; Confere ((Acha $PorId 'SoundBox').Current.Name -eq 'Som desligado') 'desliga o som'; Foto '4-mudo'
+Clica 'som-taiko'; Confere ((Acha $PorId 'SoundBox').Current.Name -eq 'Som ligado') 'escolher um som liga de novo'
+$antes = (Acha $PorId 'VolumeText').Current.Name; Clica 'VolumeSlider'; $depois = (Acha $PorId 'VolumeText').Current.Name
+Confere ($antes -eq '70%' -and $depois -ne $antes) "o volume muda: $antes para $depois"; Foto '4-som'; Clica 'SoundBox'
+$salvo = Get-Content (Join-Path $env:APPDATA 'ShinobiScroll/config.json') -Raw
+Confere ($salvo -match '"Chime":"taiko"' -and $salvo -notmatch '"Volume":70[,}]') 'guarda o som e o volume'
 Clica 'CreditsButton'; [void](Acha $PorId 'CreditsAuthor'); $d = (Acha $PorId 'DataDate').Current.Name; Confere ($d -match '^Dados d') "dados: $d"; Foto '5-creditos'; Clica 'CreditsClose'; [void](Acha $PorId 'wooden-katana')
 Clica 'CompactButton'; Start-Sleep 1; Foto '6-compacta'
 Clica 'CloseButton'; Confere ($app.WaitForExit(5000)) 'fecha'

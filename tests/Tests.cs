@@ -124,6 +124,35 @@ public class CatalogTests
     }
 }
 
+public class SoundTests
+{
+    static short[] Samples(string id, double volume)
+    {
+        byte[] wav = Sounds.Wav(id, volume);
+        Assert.Equal(wav.Length - 8, BitConverter.ToInt32(wav, 4));
+        Assert.Equal(wav.Length - 44, BitConverter.ToInt32(wav, 40));
+        var s = new short[(wav.Length - 44) / 2];
+        Buffer.BlockCopy(wav, 44, s, 0, wav.Length - 44);
+        return s;
+    }
+    static int Peak(short[] s) => s.Max(x => Math.Abs((int)x));
+
+    [Fact]
+    public void Cada_som_obedece_ao_volume_sem_estourar_nem_estalar()
+    {
+        foreach (string id in Sounds.All)
+        {
+            var loud = Samples(id, 100);
+            Assert.InRange(Peak(loud), 25000, 28000);
+            Assert.InRange(Peak(Samples(id, 50)), 6500, 7000);
+            Assert.Equal(0, Peak(Samples(id, 0)));
+            Assert.InRange(loud.Length / (double)Sounds.Rate, .5, 4);
+            Assert.True(Math.Abs((int)loud[0]) < 500 && Math.Abs((int)loud[loud.Length - 1]) < 500, id);
+        }
+        Assert.Equal("gong", Sounds.Known("nao-existe"));
+    }
+}
+
 public class TimerTests
 {
     static readonly DateTime T0 = new(2026, 12, 23, 18, 0, 0, DateTimeKind.Utc);

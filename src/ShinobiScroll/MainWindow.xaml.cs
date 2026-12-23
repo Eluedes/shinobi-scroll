@@ -39,8 +39,12 @@ public partial class MainWindow : Window
         BackSlider.Value = settings.Background;
         BackSlider.ValueChanged += (_, _) => { settings.Background = BackSlider.Value; PaintBack(); };
         PaintBack();
-        SoundBox.IsChecked = settings.Sound;
-        SoundBox.Click += (_, _) => { settings.Sound = SoundBox.IsChecked == true; ShowSound(); Save(); };
+        settings.Chime = Sounds.Known(settings.Chime);
+        VolumeSlider.Value = settings.Volume ??= 70;
+        SoundBox.Click += (_, _) => { SoundPanel.Visibility = SoundPanel.IsVisible ? Visibility.Collapsed : Visibility.Visible; ShowSound(); };
+        SoundSwitch.Click += (_, _) => { settings.Sound = !settings.Sound; ShowSound(); Save(); TrySound(); };
+        VolumeSlider.ValueChanged += (_, _) => { settings.Volume = VolumeSlider.Value; ShowVolume(); };
+        VolumeSlider.PreviewMouseLeftButtonUp += (_, _) => { Save(); TrySound(); };
         LangButton.Click += (_, _) => { settings.Language = L.Next; L.Use(L.Next); ShowTexts(); Save(); };
         CloseButton.Click += (_, _) => Close();
         CreditsButton.Click += (_, _) => ShowCredits(CreditsPage.Visibility != Visibility.Visible);
@@ -80,7 +84,7 @@ public partial class MainWindow : Window
         int n = 0;
         tick.Tick += (_, _) =>
         {
-            if (timers.TakeSpawned(DateTime.UtcNow) && settings.Sound && IsVisible) Chime.Play();
+            if (timers.TakeSpawned(DateTime.UtcNow) && IsVisible) TrySound();
             DrawClocks();
             if (n++ % 8 == 0 && IsVisible) Native.KeepOnTop(this); // alguns jogos se colocam na frente ao ganhar o foco
         };
@@ -105,7 +109,25 @@ public partial class MainWindow : Window
         Frame.Opacity = HeaderBack.Opacity = .4 + .6 * a; // a moldura nunca some por completo
     }
     static void Label(Control c, string text) { c.ToolTip = text; AutomationProperties.SetName(c, text); }
-    void ShowSound() => Label(SoundBox, settings.Sound ? L.T("Som ligado", "Sound on", "Sonido activado") : L.T("Som desligado", "Sound off", "Sonido desactivado"));
+    void TrySound() { if (settings.Sound) Chime.Play(settings.Chime!, settings.Volume!.Value); }
+    void ShowVolume() => VolumeText.Text = Math.Round(settings.Volume!.Value) + "%";
+    void ShowSound()
+    {
+        SoundBox.IsChecked = settings.Sound;
+        Label(SoundBox, settings.Sound ? L.T("Som ligado", "Sound on", "Sonido activado") : L.T("Som desligado", "Sound off", "Sonido desactivado"));
+        SoundSwitch.Content = settings.Sound ? L.T("Desligar", "Turn off", "Apagar") : L.T("Ligar", "Turn on", "Encender");
+        VolumeLabel.Text = L.T("Volume", "Volume", "Volumen");
+        Label(VolumeSlider, L.T("Volume do aviso", "Alert volume", "Volumen del aviso"));
+        ShowVolume();
+        SoundChoices.Children.Clear();
+        foreach (string id in Sounds.All)
+        {
+            var b = new Button { Style = Look(id == settings.Chime ? "Main" : "Choice"), Content = Sounds.Name(id), FontSize = 12, Height = 24, Padding = new(0), Margin = new(2, 0, 2, 0) };
+            AutomationProperties.SetAutomationId(b, "som-" + id);
+            b.Click += (_, _) => { settings.Chime = id; settings.Sound = true; ShowSound(); Save(); TrySound(); }; // escolher já toca
+            SoundChoices.Children.Add(b);
+        }
+    }
 
     /// <summary>Escreve tudo de novo no idioma escolhido. Os nomes dos bosses e itens também mudam, porque o NinScroll traz os três.</summary>
     void ShowTexts()
@@ -195,6 +217,7 @@ public partial class MainWindow : Window
         bool c = settings.Compact;
         if (c) ShowTab(Tab.Bosses);
         foreach (UIElement e in new UIElement[] { BossSearch, BossFound, Footer, Tabs }) e.Visibility = c ? Visibility.Collapsed : Visibility.Visible;
+        SoundPanel.Visibility = Visibility.Collapsed;
         CompactIcon.Data = Geometry.Parse(c ? "M0,4 H8 M4,0 V8" : "M0,4 H8");
         Label(CompactButton, c ? L.T("Mostrar tudo", "Show everything", "Mostrar todo") : L.T("Mostrar só os tempos", "Show only the timers", "Mostrar solo los tiempos"));
         SizeToContent = c ? SizeToContent.Height : SizeToContent.Manual;
