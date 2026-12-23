@@ -31,13 +31,13 @@ function Acha($prop, $valor, $segundos = 15) {
   }
   Foto 'falha'; throw "FALHOU: nao achei $valor"
 }
-$Id = [System.Windows.Automation.AutomationElement]::AutomationIdProperty
+$PorId = [System.Windows.Automation.AutomationElement]::AutomationIdProperty
 function Clica($id) {
-  $r = (Acha $Id $id).Current.BoundingRectangle
+  $r = (Acha $PorId $id).Current.BoundingRectangle
   [void][U]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)); Start-Sleep -Milliseconds 150
   [U]::mouse_event(2, 0, 0, 0, 0); [U]::mouse_event(4, 0, 0, 0, 0); Start-Sleep -Milliseconds 500
 }
-function Tempo($boss) { (Acha $Id "tempo-$boss").Current.Name }
+function Tempo($boss) { (Acha $PorId "tempo-$boss").Current.Name }
 
 # O programa nao pode conter nenhuma chamada de captura de tela, leitura de processo, envio de teclas ou gancho de teclado.
 $bytes = [IO.File]::ReadAllBytes((Resolve-Path $Exe))
@@ -76,7 +76,7 @@ Confere ((Tempo 'kiritomo') -match '^0:1\d$') "Ctrl+Shift+1 marca o ultimo boss:
 Clica 'ItemsTab'; Clica 'ItemSearch'
 [System.Windows.Forms.SendKeys]::SendWait('blood katana'); Start-Sleep 1
 Clica 'blood-katana'; Start-Sleep 2
-[void](Acha $Id 'wooden-katana'); Foto '3-item'
+[void](Acha $PorId 'wooden-katana'); Foto '3-item'
 Clica 'CompactButton'; Start-Sleep 1; Foto '4-compacta'
 Clica 'CloseButton'; Confere ($app.WaitForExit(5000)) 'fecha'
 
