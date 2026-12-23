@@ -37,7 +37,9 @@ function Acha($prop, $valor, $segundos = 15) {
 }
 $PorId = [System.Windows.Automation.AutomationElement]::AutomationIdProperty
 function Clica($id) {
-  $r = (Acha $PorId $id).Current.BoundingRectangle
+  # Espera a posicao parar: trocar de idioma muda o texto e pode mover os botoes.
+  $e = Acha $PorId $id; $r = $e.Current.BoundingRectangle
+  for ($i = 0; $i -lt 20; $i++) { Start-Sleep -Milliseconds 150; $antes = $r; $r = $e.Current.BoundingRectangle; if ($r -eq $antes) { break } }
   [void][U]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)); Start-Sleep -Milliseconds 150
   [U]::mouse_event(2, 0, 0, 0, 0); [U]::mouse_event(4, 0, 0, 0, 0); Start-Sleep -Milliseconds 500
 }

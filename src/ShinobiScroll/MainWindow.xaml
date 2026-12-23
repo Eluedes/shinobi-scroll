@@ -48,7 +48,7 @@
               <TextBlock x:Name="SourceLabel" Style="{StaticResource Small}" HorizontalAlignment="Center"/>
               <TextBlock x:Name="CreditsSource" Text="NinScroll" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource Soft}" HorizontalAlignment="Center"/>
               <TextBlock x:Name="DataDate" Style="{StaticResource Small}" HorizontalAlignment="Center" TextAlignment="Center"/>
-              <Border Background="{StaticResource Band}" CornerRadius="2" Padding="10,7" Margin="0,10"><TextBlock x:Name="Disclaimer" FontSize="13" TextWrapping="Wrap" TextAlignment="Center"/></Border>
+              <Border Background="{StaticResource Band}" CornerRadius="2" Padding="10,7" Margin="0,10"><TextBlock x:Name="Disclaimer" MinHeight="48" FontSize="13" TextWrapping="Wrap" TextAlignment="Center"/></Border>
               <TextBlock x:Name="LanguageLabel" Style="{StaticResource Small}" HorizontalAlignment="Center" Margin="0,0,0,3"/>
               <UniformGrid Rows="1" Margin="0,0,0,12">
                 <Button x:Name="LangPt" Content="Português" FontSize="13" Margin="2,0"/>
