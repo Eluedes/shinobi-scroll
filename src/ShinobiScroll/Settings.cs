@@ -16,6 +16,8 @@ public sealed class Settings
     [DataMember] public string Selected = "";
     [DataMember] public double Background = 60;
     [DataMember] public bool Sound = true;
+    /// <summary>Aviso falado a 20s e a 10s do nascimento. Vazio (configurações antigas) começa ligado.</summary>
+    [DataMember] public bool? Voice;
     /// <summary>Um dos nomes de Sounds.All. Vazio usa o primeiro.</summary>
     [DataMember] public string? Chime;
     /// <summary>De 0 a 100. Vazio em configurações salvas antes de o volume existir.</summary>
@@ -23,6 +25,10 @@ public sealed class Settings
     [DataMember] public bool Compact;
     /// <summary>pt, en ou es. Vazio usa o idioma do Windows.</summary>
     [DataMember] public string? Language;
+    /// <summary>Modificadores do atalho (Ctrl=2, Alt=1, Shift=4, Win=8, somados). Vazio usa Ctrl+Shift.</summary>
+    [DataMember] public uint? HotkeyMods;
+    /// <summary>Código Windows da tecla do atalho (virtual-key). Vazio usa o 1.</summary>
+    [DataMember] public uint? HotkeyKey;
     [DataMember] public double X = double.NaN, Y = double.NaN, Width = 330, Height = 400;
 
     public static Settings Load()

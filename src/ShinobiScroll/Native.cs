@@ -53,11 +53,13 @@ static class Native
 
     public static void KeepOnTop(Window w) => SetWindowPos(Handle(w), -1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
 
-    /// <summary>Pede ao Windows para avisar quando Ctrl+Shift+1 for apertado. O programa não vê nenhuma outra tecla.</summary>
-    public static bool ListenShortcut(Window w, Action pressed)
+    /// <summary>
+    /// Pede ao Windows para avisar quando o atalho escolhido for apertado. O programa não vê nenhuma outra tecla:
+    /// só esta combinação, e só enquanto estiver registrada. ListenShortcut prepara o aviso uma vez; UseShortcut troca a combinação.
+    /// </summary>
+    public static void ListenShortcut(Window w, Action pressed)
     {
         const int Message = 0x0312;
-        const uint Control = 2, Shift = 4, NoRepeat = 0x4000;
         nint h = Handle(w);
         HwndSource.FromHwnd(h)!.AddHook((nint _, int msg, nint id, nint _, ref bool handled) =>
         {
@@ -65,6 +67,17 @@ static class Native
             return IntPtr.Zero;
         });
         w.Closed += (_, _) => UnregisterHotKey(h, 1);
-        return RegisterHotKey(h, 1, Control | Shift | NoRepeat, '1');
     }
+
+    /// <summary>Troca a combinação do atalho. Devolve false se outra combinação já estiver em uso por outro programa.</summary>
+    public static bool UseShortcut(Window w, uint modifiers, uint key)
+    {
+        const uint NoRepeat = 0x4000;
+        nint h = Handle(w);
+        UnregisterHotKey(h, 1);
+        return RegisterHotKey(h, 1, modifiers | NoRepeat, key);
+    }
+
+    /// <summary>Solta o atalho enquanto a pessoa escolhe uma combinação nova, para o atalho antigo não disparar no meio.</summary>
+    public static void StopShortcut(Window w) => UnregisterHotKey(Handle(w), 1);
 }

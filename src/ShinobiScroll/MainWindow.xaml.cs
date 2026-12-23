@@ -41,15 +41,20 @@ public partial class MainWindow : Window
         PaintBack();
         settings.Chime = Sounds.Known(settings.Chime);
         VolumeSlider.Value = settings.Volume ??= 70;
-        SoundBox.Click += (_, _) => { SoundPanel.Visibility = SoundPanel.IsVisible ? Visibility.Collapsed : Visibility.Visible; ShowSound(); };
+        ConfigButton.Click += (_, _) => ShowConfig(ConfigPage.Visibility != Visibility.Visible);
         SoundSwitch.Click += (_, _) => { settings.Sound = !settings.Sound; ShowSound(); Save(); TrySound(); };
+        VoiceSwitch.Click += (_, _) => { settings.Voice = !(settings.Voice ?? true); ShowSound(); Save(); };
         VolumeSlider.ValueChanged += (_, _) => { settings.Volume = VolumeSlider.Value; ShowVolume(); };
         VolumeSlider.PreviewMouseLeftButtonUp += (_, _) => { Save(); TrySound(); };
-        LangButton.Click += (_, _) => { settings.Language = L.Next; L.Use(L.Next); ShowTexts(); Save(); };
+        HotkeyButton.Click += (_, _) => StartCaptureHotkey();
+        PreviewKeyDown += CaptureHotkey;
         CloseButton.Click += (_, _) => Close();
         CreditsButton.Click += (_, _) => ShowCredits(CreditsPage.Visibility != Visibility.Visible);
         SiteButton.Click += (_, _) => Process.Start(new ProcessStartInfo("https://ninscroll.app/") { UseShellExecute = true });
         CreditsClose.Click += (_, _) => ShowCredits(false);
+        ConfigClose.Click += (_, _) => ShowConfig(false);
+        var ver = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+        VersionLabel.Text = "Shinobi Scroll v" + ver!.Major + "." + ver.Minor;
         CompactButton.Click += (_, _) => { settings.Compact = !settings.Compact; ShowCompact(); Save(); };
         BossesTab.Click += (_, _) => ShowTab(Tab.Bosses);
         MonstersTab.Click += (_, _) => ShowTab(Tab.Monsters);
@@ -70,7 +75,8 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) =>
         {
             Native.CanTakeFocus(this, false);
-            if (!Native.ListenShortcut(this, () => { if (IsVisible) Kill(timers.Selected); })) Tell(L.T("Outro programa já usa Ctrl+Shift+1. O botão Matei continua funcionando.", "Another program already uses Ctrl+Shift+1. The Killed button still works.", "Otro programa ya usa Ctrl+Shift+1. El botón Lo maté sigue funcionando."));
+            Native.ListenShortcut(this, () => { if (IsVisible) Kill(timers.Selected); });
+            if (!Native.UseShortcut(this, HotMods, HotKey)) Tell(L.T($"Outro programa já usa {HotkeyName(HotMods, HotKey)}. O botão Matei continua funcionando.", $"Another program already uses {HotkeyName(HotMods, HotKey)}. The Killed button still works.", $"Otro programa ya usa {HotkeyName(HotMods, HotKey)}. El botón Lo maté sigue funcionando."));
         };
         Deactivated += (_, _) => Native.CanTakeFocus(this, false);
         SizeChanged += (_, _) => { if (!settings.Compact) fullHeight = Height; };
@@ -84,7 +90,9 @@ public partial class MainWindow : Window
         int n = 0;
         tick.Tick += (_, _) =>
         {
-            if (timers.TakeSpawned(DateTime.UtcNow) && IsVisible) TrySound();
+            var now = DateTime.UtcNow;
+            if (timers.TakeSpawned(now) && IsVisible) TrySound();
+            AnnounceVoice(now);
             DrawClocks();
             if (n++ % 8 == 0 && IsVisible) Native.KeepOnTop(this); // alguns jogos se colocam na frente ao ganhar o foco
         };
@@ -111,11 +119,36 @@ public partial class MainWindow : Window
     static void Label(Control c, string text) { c.ToolTip = text; AutomationProperties.SetName(c, text); }
     void TrySound() { if (settings.Sound) Chime.Play(settings.Chime!, settings.Volume!.Value); }
     void ShowVolume() => VolumeText.Text = Math.Round(settings.Volume!.Value) + "%";
+
+    readonly Dictionary<string, int> voiceSaid = []; // menor aviso de voz já falado para cada boss (20 ou 10)
+
+    /// <summary>Avisa por voz a 20s e a 10s de cada nascimento, uma vez cada. Ao marcar o boss de novo, recomeça.</summary>
+    void AnnounceVoice(DateTime now)
+    {
+        if (!(settings.Voice ?? true) || !IsVisible || catalog == null) return;
+        foreach (var t in timers.List)
+        {
+            if (t.SpawnsUtc is not { } at) { voiceSaid.Remove(t.Id); continue; }
+            int r = (int)Math.Ceiling((at - now).TotalSeconds);
+            int said = voiceSaid.TryGetValue(t.Id, out int v) ? v : 99;
+            if (r > 20) voiceSaid[t.Id] = 99;
+            else if (r > 10 && said > 20) { voiceSaid[t.Id] = 20; SayIn(t.Id, 20); }
+            else if (r > 0 && r <= 10 && said > 10) { voiceSaid[t.Id] = 10; SayIn(t.Id, 10); }
+        }
+    }
+
+    void SayIn(string id, int seconds)
+    {
+        if (catalog?.Boss(id) is not { } boss) return;
+        Voice.Say(L.T($"{boss.Name} nasce em {seconds} segundos", $"{boss.Name} spawns in {seconds} seconds", $"{boss.Name} aparece en {seconds} segundos"), L.Current, settings.Volume ?? 70);
+    }
+
     void ShowSound()
     {
-        SoundBox.IsChecked = settings.Sound;
-        Label(SoundBox, settings.Sound ? L.T("Som ligado", "Sound on", "Sonido activado") : L.T("Som desligado", "Sound off", "Sonido desactivado"));
+        SoundState.Text = settings.Sound ? L.T("O som está ligado.", "Sound is on.", "El sonido está activado.") : L.T("O som está desligado.", "Sound is off.", "El sonido está desactivado.");
         SoundSwitch.Content = settings.Sound ? L.T("Desligar", "Turn off", "Apagar") : L.T("Ligar", "Turn on", "Encender");
+        VoiceLabel.Text = L.T("Aviso por voz (20s e 10s antes)", "Voice alert (20s and 10s before)", "Aviso por voz (20s y 10s antes)");
+        VoiceSwitch.Content = (settings.Voice ?? true) ? L.T("Desligar", "Turn off", "Apagar") : L.T("Ligar", "Turn on", "Encender");
         VolumeLabel.Text = L.T("Volume", "Volume", "Volumen");
         Label(VolumeSlider, L.T("Volume do aviso", "Alert volume", "Volumen del aviso"));
         ShowVolume();
@@ -127,6 +160,107 @@ public partial class MainWindow : Window
             b.Click += (_, _) => { settings.Chime = id; settings.Sound = true; ShowSound(); Save(); TrySound(); }; // escolher já toca
             SoundChoices.Children.Add(b);
         }
+    }
+
+    // ---------- idioma ----------
+    void ShowLangChoices()
+    {
+        LangChoices.Children.Clear();
+        foreach (var (code, name) in new[] { ("pt", "Português"), ("en", "English"), ("es", "Español") })
+        {
+            var flag = new Image { Source = (ImageSource)FindResource("Flag-" + code), Width = 18, Height = 12, Margin = new(0, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
+            RenderOptions.SetBitmapScalingMode(flag, BitmapScalingMode.HighQuality);
+            var b = new Button
+            {
+                Style = Look(code == L.Current ? "Main" : "Choice"),
+                FontSize = 11, Height = 30, Padding = new(2, 0, 2, 0), Margin = new(2, 0, 2, 0),
+                Content = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Children = { flag, new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center } } }
+            };
+            AutomationProperties.SetAutomationId(b, "idioma-" + code);
+            AutomationProperties.SetName(b, name);
+            b.Click += (_, _) => { settings.Language = code; L.Use(code); ShowTexts(); Save(); };
+            LangChoices.Children.Add(b);
+        }
+    }
+
+    // ---------- atalho ----------
+    const uint ModAlt = 1, ModCtrl = 2, ModShift = 4, ModWin = 8;
+    uint HotMods => settings.HotkeyMods ?? (ModCtrl | ModShift);
+    uint HotKey => settings.HotkeyKey ?? 0x31; // tecla 1
+    bool capturingHotkey;
+
+    void ShowHotkey()
+    {
+        HotkeyText.Text = HotkeyName(HotMods, HotKey);
+        HotkeyButton.Content = L.T("Mudar", "Change", "Cambiar");
+        HotkeyWarn.Text = L.T("Uma tecla sozinha pode ser capturada enquanto você digita no jogo. Prefira uma com Ctrl, Shift ou Alt.",
+            "A single key may be captured while you type in the game. Prefer one with Ctrl, Shift or Alt.",
+            "Una tecla sola puede captarse mientras escribes en el juego. Prefiere una con Ctrl, Shift o Alt.");
+        HotkeyWarn.Visibility = HotMods == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    static string HotkeyName(uint mods, uint key)
+    {
+        var parts = new List<string>();
+        if ((mods & ModCtrl) != 0) parts.Add("Ctrl");
+        if ((mods & ModShift) != 0) parts.Add("Shift");
+        if ((mods & ModAlt) != 0) parts.Add("Alt");
+        if ((mods & ModWin) != 0) parts.Add("Win");
+        parts.Add(KeyLabel(key));
+        return string.Join(" + ", parts);
+    }
+
+    static string KeyLabel(uint vk)
+    {
+        var k = KeyInterop.KeyFromVirtualKey((int)vk);
+        if (k >= Key.D0 && k <= Key.D9) return ((char)('0' + (k - Key.D0))).ToString();
+        if (k >= Key.NumPad0 && k <= Key.NumPad9) return "Num " + (k - Key.NumPad0);
+        return k.ToString();
+    }
+
+    /// <summary>A pessoa clica em Mudar e aperta a combinação nova. Esc cancela.</summary>
+    void StartCaptureHotkey()
+    {
+        capturingHotkey = true;
+        Native.StopShortcut(this); // o atalho antigo não dispara enquanto escolhe
+        Native.CanTakeFocus(this, true);
+        Activate();
+        Focus();
+        HotkeyButton.Content = "…";
+        HotkeyText.Text = L.T("Pressione a tecla ou combinação…", "Press the key or combination…", "Pulsa la tecla o combinación…");
+    }
+
+    void CaptureHotkey(object sender, KeyEventArgs e)
+    {
+        if (!capturingHotkey) return;
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift or Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin) return; // espera a tecla principal
+        e.Handled = true;
+        capturingHotkey = false;
+        Native.CanTakeFocus(this, false);
+        if (key == Key.Escape) { Native.UseShortcut(this, HotMods, HotKey); ShowHotkey(); return; } // cancelou: devolve o anterior
+
+        uint mods = 0;
+        var m = Keyboard.Modifiers;
+        if (m.HasFlag(ModifierKeys.Control)) mods |= ModCtrl;
+        if (m.HasFlag(ModifierKeys.Shift)) mods |= ModShift;
+        if (m.HasFlag(ModifierKeys.Alt)) mods |= ModAlt;
+        if (m.HasFlag(ModifierKeys.Windows)) mods |= ModWin;
+        uint vk = (uint)KeyInterop.VirtualKeyFromKey(key);
+
+        if (Native.UseShortcut(this, mods, vk))
+        {
+            settings.HotkeyMods = mods;
+            settings.HotkeyKey = vk;
+            Save();
+            DrawBosses(); // a dica de cada boss passa a mostrar o novo atalho
+        }
+        else
+        {
+            Native.UseShortcut(this, HotMods, HotKey); // deu ruim: devolve o anterior
+            Tell(L.T("Esse atalho já está em uso por outro programa. Mantive o anterior.", "That shortcut is already used by another program. Kept the previous one.", "Ese atajo ya lo usa otro programa. Mantuve el anterior."));
+        }
+        ShowHotkey();
     }
 
     /// <summary>Escreve tudo de novo no idioma escolhido. Os nomes dos bosses e itens também mudam, porque o NinScroll traz os três.</summary>
@@ -157,9 +291,15 @@ public partial class MainWindow : Window
             "Independent project, by fans for fans. We are not affiliated with Nin Online or NinScroll.",
             "Proyecto independiente, de fans para fans. No tenemos vínculo con Nin Online ni con NinScroll.");
         CreditsClose.Content = L.T("Voltar", "Back", "Volver");
-        Flag.Source = (ImageSource)FindResource("Flag-" + L.Current);
-        Label(LangButton, L.T("Idioma: português. Clique para inglês.", "Language: English. Click for Spanish.", "Idioma: español. Haz clic para portugués."));
+        Label(ConfigButton, L.T("Configurações", "Settings", "Configuración"));
+        ConfigSoundLabel.Text = L.T("Som do aviso", "Alert sound", "Sonido del aviso");
+        ConfigLangLabel.Text = L.T("Idioma", "Language", "Idioma");
+        ConfigHotkeyLabel.Text = L.T("Atalho para marcar \"Matei\"", "Shortcut for \"Killed\"", "Atajo para marcar \"Lo maté\"");
+        HotkeyHelp.Text = L.T("A tecla que marca o boss escolhido, mesmo com o jogo na frente.", "The key that marks the selected boss, even with the game in front.", "La tecla que marca el jefe elegido, aunque el juego esté delante.");
+        ConfigClose.Content = L.T("Voltar", "Back", "Volver");
         ShowSound();
+        ShowLangChoices();
+        ShowHotkey();
         ShowPublished(published);
         ShowHint();
         DrawBosses();
@@ -174,9 +314,21 @@ public partial class MainWindow : Window
     void ShowCredits(bool yes)
     {
         if (!yes) { ShowTab(showing); return; }
-        BossesPage.Visibility = MonstersPage.Visibility = ItemsPage.Visibility = Visibility.Collapsed;
+        BossesPage.Visibility = MonstersPage.Visibility = ItemsPage.Visibility = ConfigPage.Visibility = Visibility.Collapsed;
         CreditsPage.Visibility = Visibility.Visible;
         Tabs.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>A aba de configuração: som, idioma e o atalho. Abre no lugar das abas, como os créditos.</summary>
+    void ShowConfig(bool yes)
+    {
+        if (!yes) { capturingHotkey = false; Native.CanTakeFocus(this, false); ShowTab(showing); return; }
+        BossesPage.Visibility = MonstersPage.Visibility = ItemsPage.Visibility = CreditsPage.Visibility = Visibility.Collapsed;
+        ConfigPage.Visibility = Visibility.Visible;
+        Tabs.Visibility = Visibility.Collapsed;
+        ShowSound();
+        ShowLangChoices();
+        ShowHotkey();
     }
     void Save()
     {
@@ -202,7 +354,7 @@ public partial class MainWindow : Window
     void ShowTab(Tab tab)
     {
         showing = tab;
-        CreditsPage.Visibility = Visibility.Collapsed;
+        CreditsPage.Visibility = ConfigPage.Visibility = Visibility.Collapsed;
         Tabs.Visibility = settings.Compact ? Visibility.Collapsed : Visibility.Visible;
         foreach (var (t, button, page) in new (Tab, Button, UIElement)[] { (Tab.Bosses, BossesTab, BossesPage), (Tab.Monsters, MonstersTab, MonstersPage), (Tab.Items, ItemsTab, ItemsPage) })
         {
@@ -217,7 +369,6 @@ public partial class MainWindow : Window
         bool c = settings.Compact;
         if (c) ShowTab(Tab.Bosses);
         foreach (UIElement e in new UIElement[] { BossSearch, BossFound, Footer, Tabs }) e.Visibility = c ? Visibility.Collapsed : Visibility.Visible;
-        SoundPanel.Visibility = Visibility.Collapsed;
         CompactIcon.Data = Geometry.Parse(c ? "M0,4 H8 M4,0 V8" : "M0,4 H8");
         Label(CompactButton, c ? L.T("Mostrar tudo", "Show everything", "Mostrar todo") : L.T("Mostrar só os tempos", "Show only the timers", "Mostrar solo los tiempos"));
         SizeToContent = c ? SizeToContent.Height : SizeToContent.Manual;
@@ -298,7 +449,7 @@ public partial class MainWindow : Window
     {
         var clock = new TextBlock { FontWeight = FontWeights.Bold };
         AutomationProperties.SetAutomationId(clock, "tempo-" + boss.Id);
-        var name = new Button { Style = Look("Flat"), Padding = new(0), HorizontalContentAlignment = HorizontalAlignment.Left, ToolTip = catalog!.BossDetail(boss) + "\n" + L.T("Clique para usar no atalho Ctrl+Shift+1", "Click to use with Ctrl+Shift+1", "Haz clic para usarlo con Ctrl+Shift+1"), Content = new TextBlock { Text = boss.Name, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis } };
+        var name = new Button { Style = Look("Flat"), Padding = new(0), HorizontalContentAlignment = HorizontalAlignment.Left, ToolTip = catalog!.BossDetail(boss) + "\n" + L.T($"Clique para usar no atalho {HotkeyName(HotMods, HotKey)}", $"Click to use with {HotkeyName(HotMods, HotKey)}", $"Haz clic para usarlo con {HotkeyName(HotMods, HotKey)}"), Content = new TextBlock { Text = boss.Name, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis } };
         name.Click += (_, _) => { timers.Select(boss.Id); DrawBosses(); Save(); };
         var kill = new Button { Style = Look("Main"), Content = L.T("Matei", "Killed", "Lo maté"), VerticalAlignment = VerticalAlignment.Center };
         AutomationProperties.SetAutomationId(kill, "matei-" + boss.Id);

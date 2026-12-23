@@ -8,12 +8,12 @@ Os dados são do [NinScroll](https://ninscroll.app), feito por [Maiq](https://ma
 
 1. Abra `ShinobiScroll.exe`. Não tem instalação, e funciona no Windows 10 e 11. Ele espera o Nin Online abrir e só então mostra a janela. Se o jogo fechar, volta a esperar.
 2. Use o jogo em janela ou em tela cheia sem borda.
-3. Na aba **Bosses**, digite o nome para adicionar. Quando o boss morrer, clique em **Matei** ou aperte **Ctrl+Shift+1** para marcar o último boss.
+3. Na aba **Bosses**, digite o nome para adicionar. Quando o boss morrer, clique em **Matei** ou aperte o atalho (**Ctrl+Shift+1** de fábrica, dá para trocar nas Configurações) para marcar o boss escolhido.
 4. Na aba **Monstros**, digite o nome de um monstro ou boss para ver o que ele dropa, a chance e o mapa.
 5. Na aba **Itens**, digite o nome em português, inglês ou espanhol para ver drop, chance, mapa, craft e lojas.
-6. A barra **Fundo** muda a transparência. O botão **–** deixa só os tempos na tela. O **alto-falante** abre o volume e os sons do aviso: gongo, tambor, sino, flauta ou bipe.
+6. A barra **Fundo** muda a transparência. O botão **–** deixa só os tempos na tela.
 
-O botão **NinScroll** abre o site no navegador. A **bandeira** mostra o idioma atual (português, inglês ou espanhol), e cada clique passa para o próximo. Na primeira vez, o programa usa o idioma do Windows.
+O botão **NinScroll** abre o site no navegador. O botão de **engrenagem** abre as **Configurações**, onde você escolhe o som do aviso (gongo, tambor, sino, flauta ou bipe) e o volume, liga ou desliga o **aviso por voz** (uma voz avisa 20s e 10s antes do nascimento), troca o **idioma** (português, inglês ou espanhol) e muda o **atalho** de marcar — pode ser até uma tecla só. Na primeira vez, o programa usa o idioma do Windows.
 
 ## De onde vêm os dados
 
@@ -39,7 +39,7 @@ Isso dificulta a cópia casual, mas não é segurança absoluta: quem roda o pro
 
 ## Créditos
 
-Criador: Eluedes/Taku. Fontes: NinScroll.
+Criador: Eluedes. Fontes: NinScroll.
 
 A moldura, os botões e os ícones são desenhados no próprio código, no estilo das janelas do jogo. Nenhuma imagem extraída do jogo entra no programa. As imagens de bosses e itens vêm do NinScroll.
 
@@ -53,6 +53,8 @@ Cada envio para um Pull Request gera, no **Release** do repositório, uma prévi
 
 ## Licença e créditos
 
-O código é de Eluedes (Rafael Guedes do Lago) e Taku, sob a **PolyForm Noncommercial License 1.0.0** (ver [LICENSE](LICENSE)): livre para uso não comercial, mantendo os créditos, e sem uso para ganhar dinheiro. Não é "código aberto" no sentido estrito (que permitiria uso comercial), e sim **código disponível** para fins não comerciais.
+O código é de Eluedes, sob a licença **Creative Commons Atribuição-NãoComercial-CompartilhaIgual 4.0 (CC BY-NC-SA 4.0)** (ver [LICENSE](LICENSE)): livre para uso não comercial, mantendo os créditos; e quem alterar o código e distribuir tem que distribuir sob a mesma licença, mantendo-o aberto e não comercial. Não é uso comercial nem fechado.
+
+O programa é oferecido "como está", sem garantias. Se alguém modificar ou usar este código para burlar as regras, os Termos de Uso ou a licença do Nin Online, a responsabilidade é dessa pessoa; Eluedes não se responsabiliza por isso e não tem vínculo com quem o faça.
 
 Os dados, nomes e imagens de bosses, monstros e itens são do Nin Online e do [NinScroll](https://ninscroll.app). O Shinobi Scroll não tem vínculo com eles; é um projeto de fã para fã.
