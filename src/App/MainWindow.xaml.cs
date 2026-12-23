@@ -4,6 +4,7 @@ using System.IO;
 using System.Media;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using NinBossTimer.Core;
@@ -15,6 +16,7 @@ public partial class MainWindow : Window
     const string Unnamed = "Boss sem nome";
     readonly Settings settings = Settings.Load();
     readonly ObservableCollection<Boss> bosses;
+    readonly Dictionary<string, string> shown = [];
     readonly DeathDetector detector = new();
     readonly Ocr ocr = new();
     readonly OverlayWindow overlay;
@@ -29,7 +31,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         bosses = new(settings.Bosses);
-        BossGrid.ItemsSource = bosses;
+        BossGrid.ItemsSource = new ListCollectionView(bosses); // visão própria: a busca não pode mexer na lista de Timers
         Fallback.ItemsSource = bosses;
         Fallback.SelectedValue = settings.FallbackBoss;
         OpacitySlider.Value = settings.OverlayOpacity;
@@ -168,8 +170,10 @@ public partial class MainWindow : Window
         try
         {
             string text = await ocr.Read(img);
-            var name = NameMatcher.Find(text, bosses)?.Name ?? NameMatcher.Guess(text);
-            if (name is not null && forFight == fight) detector.SawName(name);
+            var hit = NameMatcher.FindName(text, bosses);
+            if ((hit?.Boss.Name ?? NameMatcher.Guess(text)) is not { } name || forFight != fight) return;
+            shown[name] = hit?.Name ?? name;
+            detector.SawName(name);
         }
         catch (Exception ex) { Say("Falha ao ler o nome: " + ex.Message); }
         finally { reading = false; }
@@ -186,7 +190,7 @@ public partial class MainWindow : Window
             if (name != Unnamed) bosses.Add(boss); // boss novo entra na lista para a pessoa completar o tempo
         }
         settings.Timers.RemoveAll(t => t.Boss == name);
-        settings.Timers.Add(new RespawnTimer { Boss = name, DiedAt = at, Minutes = boss.Minutes });
+        settings.Timers.Add(new RespawnTimer { Boss = name, Shown = shown.TryGetValue(name, out var n) ? n : name, DiedAt = at, Minutes = boss.Minutes });
         Say(name == Unnamed ? "Boss derrotado, mas não li o nome. Escolha qual usar nesse caso, em Timers."
             : boss.Minutes is null ? $"{name} derrotado. Preencha os minutos de respawn na lista." : $"{name} derrotado. Respawn iniciado.");
         Save();
@@ -203,7 +207,7 @@ public partial class MainWindow : Window
         }
         var order = settings.Timers.OrderBy(t => t.Left(now) ?? TimeSpan.MaxValue).ToList();
         overlay.Show(order, now);
-        TimerList.Text = order.Count == 0 ? "Nenhum timer rodando." : string.Join("\n", order.Select(t => $"{t.Boss}: {OverlayWindow.Describe(t, now)}"));
+        TimerList.Text = order.Count == 0 ? "Nenhum timer rodando." : string.Join("\n", order.Select(t => $"{(t.Shown == "" ? t.Boss : t.Shown)}: {OverlayWindow.Describe(t, now)}"));
         UndoButton.IsEnabled = order.Count > 0;
     }
 
@@ -226,6 +230,13 @@ public partial class MainWindow : Window
         foreach (var t in settings.Timers) if (bosses.FirstOrDefault(b => b.Name == t.Boss) is { } b && t.Minutes != b.Minutes) (t.Minutes, t.Rang) = (b.Minutes, false);
         Save();
     }, DispatcherPriority.Background);
+
+    void Search_Changed(object s, TextChangedEventArgs e)
+    {
+        BossGrid.CommitEdit(DataGridEditingUnit.Row, true);
+        string q = NameMatcher.Normalize(Search.Text);
+        BossGrid.Items.Filter = q == "" ? null : o => o is Boss b && NameMatcher.Normalize(b.Name + b.OtherNames + b.Place).Contains(q);
+    }
 
     void Fallback_Changed(object s, SelectionChangedEventArgs e) { if (ready) { settings.FallbackBoss = Fallback.SelectedValue as string ?? ""; Save(); } }
     void Slider_Changed(object s, RoutedPropertyChangedEventArgs<double> e) { if (ready) ApplySliders(); }

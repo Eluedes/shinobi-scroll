@@ -34,13 +34,13 @@ public partial class OverlayWindow : Window
     public void Show(List<RespawnTimer> timers, DateTime now)
     {
         Cards.Children.Clear();
-        if (timers.Count == 0 && movable) Cards.Children.Add(Card("Arraste para posicionar", "00:00", "", 0, false));
+        if (timers.Count == 0 && movable) Cards.Children.Add(Card("Exemplo", "Arraste para posicionar", "00:00", "", 0, false));
         foreach (var t in timers.Take(5))
         {
             var left = t.Left(now);
             string label = left is null ? "Morto há (sem tempo de respawn)" : left <= TimeSpan.Zero ? "Já pode ter renascido" : "Renasce em";
             double progress = left is { } l && t.Minutes is > 0 and { } m ? 1 - Math.Max(0, Math.Min(1, l.TotalMinutes / m)) : 0;
-            Cards.Children.Add(Card(t.Boss, Clock(left is null ? now - t.DiedAt : left.Value), label, progress, left <= TimeSpan.Zero));
+            Cards.Children.Add(Card(t.Boss, t.Shown == "" ? t.Boss : t.Shown, Clock(left is null ? now - t.DiedAt : left.Value), label, progress, left <= TimeSpan.Zero));
         }
         if (timers.Count > 0 && IsLoaded) Native.KeepOnTop(this);
     }
@@ -57,13 +57,13 @@ public partial class OverlayWindow : Window
         return images[boss] = img;
     }
 
-    Border Card(string name, string clock, string label, double progress, bool back)
+    Border Card(string boss, string name, string clock, string label, double progress, bool back)
     {
         Effect Shadow() => new DropShadowEffect { BlurRadius = 3, ShadowDepth = 0, Color = Colors.Black };
         TextBlock Text(string s, double size, FontWeight w) => new() { Text = s, FontSize = size, FontWeight = w, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, Effect = Shadow() };
         var accent = new SolidColorBrush(back ? Color.FromRgb(143, 199, 160) : Color.FromRgb(226, 85, 61));
 
-        UIElement face = Portrait(name) is { } img
+        UIElement face = Portrait(boss) is { } img
             ? new Image { Source = img, Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
             : new TextBlock { Text = name.Substring(0, 1).ToUpper(), FontSize = 30, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         var frame = new Border { Width = 64, Height = 64, Background = new SolidColorBrush(Color.FromArgb(90, 226, 85, 61)), ClipToBounds = true, Child = face, Margin = new(0, 0, 12, 0) };

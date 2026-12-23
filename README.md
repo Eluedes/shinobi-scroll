@@ -2,6 +2,8 @@
 
 Timer de respawn para bosses do Nin Online, feito por fãs. Quando a barra de HP do boss zera, aparece um pop-up transparente sobre o jogo com a imagem do boss, o nome e quanto falta para ele renascer.
 
+Nomes, locais e tempos dos bosses: [NinScroll](https://ninscroll.app), feito por [Maiq](https://maiq.dev).
+
 Projeto de fã, sem ligação com a equipe do Nin Online.
 
 ## Antes de usar
@@ -19,6 +21,10 @@ Os [termos do Nin Online](http://www.ninonline.com/tos.php) (seção 5) proíbem
 - Não pede administrador e não instala nada. Usa o .NET Framework 4.8, que já vem no Windows 10 (a partir da versão 1903) e no Windows 11.
 - Guarda as configurações e as imagens que você recortar em `%AppData%\NinBossTimer`. Para remover tudo, apague essa pasta e o `.exe`.
 
+- Não tenta se esconder do antihack. O nome da janela, do arquivo e do processo são os do programa.
+
+Isso não garante que um antihack nunca vá estranhar o programa, já que ele fica por cima do jogo e copia pixels da tela. Por isso vale pedir autorização antes.
+
 As chamadas ao Windows estão todas em [`src/App/Native.cs`](src/App/Native.cs), e a leitura de texto em [`src/App/Ocr.cs`](src/App/Ocr.cs).
 
 ## Como usar
@@ -28,14 +34,14 @@ As chamadas ao Windows estão todas em [`src/App/Native.cs`](src/App/Native.cs),
 3. Com um boss de vida cheia na tela, clique em **Marcar barra de HP** e arraste em volta do nome e da barra. Só precisa fazer uma vez.
 4. Jogue. Para posicionar o pop-up, marque **Mover o pop-up**. Não deixe o pop-up em cima da barra de HP.
 
-Na lista de bosses você preenche o nome em português, os minutos de respawn e recorta a imagem do boss direto do jogo. **Abrir simulação** mostra o ciclo completo sem o jogo.
+A lista já vem com os nomes em inglês e português e o tempo de respawn. Você pode corrigir os dados e recortar a imagem do boss direto do jogo. **Abrir simulação** mostra o ciclo completo sem o jogo.
 
 O Windows pode avisar que o programa é de um autor desconhecido, porque o `.exe` não tem assinatura digital paga.
 
 ## Limites conhecidos
 
 - Se você se afastar com o boss quase morto (até 25% de vida, ajustável), o programa pode contar como morte. Use **Desfazer último**.
-- Os tempos já preenchidos vêm de um [tópico do fórum](https://www.ninonline.com/forum/forums/index/topic/30416-list-of-boss-and-drop-list/) escrito por jogadores e podem estar desatualizados.
+- Os nomes e tempos são uma cópia dos dados do NinScroll e podem mudar com atualizações do jogo. `tools/atualizar-bosses.py` gera a lista de novo.
 
 ## Conferir o .exe
 

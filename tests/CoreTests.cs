@@ -79,5 +79,24 @@ public class CoreTests
     [Theory] [InlineData("Shizu")] [InlineData("8500/8500")] [InlineData("Bandit")] [InlineData("")]
     public void UnknownIsNotForced(string text) => Assert.Null(NameMatcher.Find(text, Bosses));
 
+    static List<Boss> Real() => System.Text.Json.JsonSerializer.Deserialize<List<Boss>>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "bosses.json")))!;
+
+    [Fact]
+    public void EveryRealBossIsFoundByEachName()
+    {
+        var all = Real();
+        Assert.True(all.Count > 50);
+        Assert.All(all, b => Assert.All(b.AllNames(), n => Assert.Equal(b.Name, NameMatcher.Find($"{n}\n8500/8500", all)?.Name)));
+    }
+
+    [Fact]
+    public void OneWrongLetterStillFindsLongNames()
+    {
+        var all = Real();
+        foreach (var b in all) foreach (var n in b.AllNames().Where(n => n.Length >= 7))
+            Assert.Equal(b.Name, NameMatcher.Find(n[..3] + "x" + n[4..], all)?.Name);
+    }
+
+    [Fact] public void SaysTheNameShown() => Assert.Equal("Rei Macaco Negro", NameMatcher.FindName("Rei Macaco Negro", Bosses)?.Name);
     [Fact] public void GuessesUnknownName() => Assert.Equal("Shinkai Crab", NameMatcher.Guess("Shinkai Crab\n8500/8500 HP"));
 }

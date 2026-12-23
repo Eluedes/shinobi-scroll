@@ -8,6 +8,7 @@ public sealed class Boss
     public string Name { get; set; } = "";
     /// <summary>Nome em português ou outras grafias, separados por ponto e vírgula.</summary>
     public string OtherNames { get; set; } = "";
+    public string Place { get; set; } = "";
     /// <summary>Respawn em minutos. Vazio quando ainda não se sabe.</summary>
     public double? Minutes { get; set; }
 
@@ -18,6 +19,8 @@ public sealed class Boss
 public sealed class RespawnTimer
 {
     public string Boss { get; set; } = "";
+    /// <summary>O nome como apareceu na tela, em português ou inglês.</summary>
+    public string Shown { get; set; } = "";
     public DateTime DiedAt { get; set; }
     public double? Minutes { get; set; }
     public bool Rang { get; set; }
@@ -28,9 +31,12 @@ public sealed class RespawnTimer
 public static class NameMatcher
 {
     /// <summary>Acha o boss no texto lido da tela, aceitando pequenos erros de leitura.</summary>
-    public static Boss? Find(string text, IEnumerable<Boss> bosses)
+    public static Boss? Find(string text, IEnumerable<Boss> bosses) => FindName(text, bosses)?.Boss;
+
+    /// <summary>O mesmo, dizendo também em qual idioma ou grafia o nome apareceu.</summary>
+    public static (Boss Boss, string Name)? FindName(string text, IEnumerable<Boss> bosses)
     {
-        Boss? best = null;
+        (Boss, string)? best = null;
         double bestScore = 0;
         var words = text.Split(' ', '\n', '\r', '\t').Select(Normalize).Where(w => w != "").ToArray();
         foreach (var boss in bosses)
@@ -43,8 +49,11 @@ public static class NameMatcher
                     for (int i = 0; i + size <= words.Length; i++)
                     {
                         string w = string.Concat(words.Skip(i).Take(size));
-                        double s = 1 - Distance(w, a) / (double)Math.Max(w.Length, a.Length);
-                        if (s >= 0.78 && s > bestScore) (best, bestScore) = (boss, s);
+                        int wrong = Distance(w, a);
+                        if (1 - wrong / (double)Math.Max(w.Length, a.Length) < 0.78) continue;
+                        // O nome que explica mais letras vence: "Alpha Snow Leopard" não pode virar um "Snow Leopard".
+                        double score = a.Length - 2 * wrong;
+                        if (score > bestScore) (best, bestScore) = ((boss, alias), score);
                     }
             }
         return best;

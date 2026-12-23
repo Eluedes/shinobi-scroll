@@ -11,6 +11,7 @@ public sealed class Settings
     public static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NinBossTimer");
     static string FilePath => Path.Combine(Folder, "config.json");
 
+    public int DataVersion { get; set; }
     public List<Boss> Bosses { get; set; } = [];
     public List<RespawnTimer> Timers { get; set; } = [];
     /// <summary>Área marcada, em frações da janela do jogo.</summary>
@@ -35,14 +36,20 @@ public sealed class Settings
             if (e is ArgumentException or InvalidOperationException) try { File.Copy(FilePath, FilePath + ".bak", true); } catch (IOException) { }
             s = new();
         }
+        // Versões antigas traziam tempos do fórum. Os que a pessoa não mudou dão lugar aos do NinScroll.
+        if (s.DataVersion < 3) s.Bosses.RemoveAll(b => b.OtherNames == "" && (b.Minutes is null || (b.Name, b.Minutes) is ("Chei", 8) or ("Rat Kage", 10) or ("Gafuki", 30) or ("Dark Monkey King", 60) or ("Dark Weasel", 60)));
+        s.DataVersion = 3;
+
         // Junta a lista que vem no programa com a da pessoa. O que ela digitou sempre vale mais.
         using var r = new StreamReader(typeof(Settings).Assembly.GetManifestResourceStream("bosses.json")!);
         foreach (var b in Json.Deserialize<List<Boss>>(r.ReadToEnd()))
         {
             if (s.Bosses.FirstOrDefault(x => x.Name == b.Name) is not { } mine) { s.Bosses.Add(b); continue; }
             mine.Minutes ??= b.Minutes;
+            mine.Place = b.Place;
             if (mine.OtherNames == "") mine.OtherNames = b.OtherNames;
         }
+        s.Bosses.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase));
         return s;
     }
 
