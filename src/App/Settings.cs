@@ -17,8 +17,6 @@ public sealed class Settings
     /// <summary>Área marcada, em frações da janela do jogo.</summary>
     public Area? Region { get; set; }
     public BarSpec? Bar { get; set; }
-    /// <summary>Título da janela escolhida à mão, quando o jogo não foi reconhecido sozinho.</summary>
-    public string GameTitle { get; set; } = "";
     public string FallbackBoss { get; set; } = "";
     public double KillThreshold { get; set; } = 25;
     public double OverlayOpacity { get; set; } = 55;

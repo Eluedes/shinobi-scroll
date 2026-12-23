@@ -13,6 +13,7 @@ Os [termos do Nin Online](http://www.ninonline.com/tos.php) (seção 5) proíbem
 ## O que o programa faz e o que não faz
 
 - Lista os títulos das janelas abertas para achar o jogo.
+- Consulta no registro do Windows se a Steam anotou o Nin Online como instalado. Só lê, não grava nada no registro e não abre a pasta do jogo.
 - Copia da tela só a área que você marcou, e só quando a janela do jogo está na frente. Ao marcar, tira uma foto da janela inteira do jogo, que não é salva.
 - Lê o nome do boss com o leitor de texto do próprio Windows, no seu computador.
 - Não abre o processo do jogo, não lê a memória dele e não altera arquivos.
@@ -30,7 +31,7 @@ As chamadas ao Windows estão todas em [`src/App/Native.cs`](src/App/Native.cs),
 ## Como usar
 
 1. Abra o jogo em janela ou em tela cheia sem borda. Em tela cheia exclusiva, o pop-up pode não aparecer.
-2. Abra o `NinBossTimer.exe`. Ele reconhece a janela do Nin Online sozinho, pelo título. Se não reconhecer, use **Escolher a janela à mão**.
+2. Abra o `NinBossTimer.exe`. Ele reconhece a janela do Nin Online sozinho, pelo título, e avisa se o jogo estiver fechado ou não estiver instalado pela Steam.
 3. Com um boss de vida cheia na tela, clique em **Marcar barra de HP** e arraste em volta do nome e da barra. Só precisa fazer uma vez.
 4. Jogue. Para posicionar o pop-up, marque **Mover o pop-up**. Não deixe o pop-up em cima da barra de HP.
 

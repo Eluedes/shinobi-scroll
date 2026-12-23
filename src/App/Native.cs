@@ -62,9 +62,8 @@ static class Native
     /// <summary>
     /// Acha o jogo pelo título da janela. Navegadores, Discord e pastas abertas também podem ter "Nin Online" no título e ficam de fora.
     /// </summary>
-    public static GameWindow? FindGame(IEnumerable<GameWindow> windows, string chosenTitle) =>
-        windows.FirstOrDefault(w => chosenTitle != "" && w.Title == chosenTitle)
-        ?? windows.Where(w => !(w.Class.StartsWith("Chrome_WidgetWin") || w.Class is "MozillaWindowClass" or "CabinetWClass" or "ConsoleWindowClass" or "CASCADIA_HOSTING_WINDOW_CLASS" or "Notepad"))
+    public static GameWindow? FindGame(IEnumerable<GameWindow> windows) =>
+        windows.Where(w => !(w.Class.StartsWith("Chrome_WidgetWin") || w.Class is "MozillaWindowClass" or "CabinetWClass" or "ConsoleWindowClass" or "CASCADIA_HOSTING_WINDOW_CLASS" or "Notepad"))
             .Where(w => NameMatcher.Normalize(w.Title).StartsWith(NameMatcher.Normalize("Nin Online")))
             .OrderBy(w => w.Title.Length).FirstOrDefault();
 

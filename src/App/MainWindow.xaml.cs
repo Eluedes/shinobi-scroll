@@ -5,6 +5,7 @@ using System.Media;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using NinBossTimer.Core;
@@ -23,9 +24,10 @@ public partial class MainWindow : Window
     readonly DispatcherTimer loop = new() { Interval = TimeSpan.FromMilliseconds(150) };
     readonly bool ready;
     DateTime nextRead, nextDraw, nextSearch;
-    bool reading, filling;
+    bool reading;
     int fight;
     DemoWindow? demo;
+    GameWindow? game;
 
     public MainWindow()
     {
@@ -40,7 +42,7 @@ public partial class MainWindow : Window
         overlay = new OverlayWindow { Left = settings.OverlayX, Top = settings.OverlayY };
         ready = true;
         ApplySliders();
-        RefreshGames();
+        LookForGame();
         Say(!ocr.Available ? "Este Windows não tem leitura de texto. O timer vai usar o boss escolhido em Timers."
             : settings.Bar is null ? "Marque a barra de HP para começar." : "Pronto. Esperando um boss.");
         Loaded += (_, _) => { overlay.Show(); loop.Start(); };
@@ -60,31 +62,25 @@ public partial class MainWindow : Window
 
     // ---- janela do jogo ----
 
-    void RefreshGames()
+    /// <summary>Procura a janela do jogo e avisa quando ele está fechado ou não está instalado.</summary>
+    void LookForGame()
     {
-        var old = (Games.SelectedItem as GameWindow)?.Handle;
-        var list = Native.Windows();
-        filling = true;
-        Games.ItemsSource = list;
-        Games.SelectedItem = list.FirstOrDefault(w => w.Handle == old) ?? Native.FindGame(list, settings.GameTitle);
-        filling = false;
-        ShowGame();
+        if (demo is null && (game is null || !Native.Exists(game.Handle)))
+        {
+            if (game is not null) detector.Reset();
+            game = Native.FindGame(Native.Windows());
+        }
+        var (text, color) = game is not null ? ($"{game.Title} está aberto.", Color.FromRgb(31, 58, 40))
+            : GameInstall.Found() ? ("O Nin Online está instalado, mas fechado. Abra o jogo para o timer funcionar.", Color.FromRgb(92, 62, 14))
+            : ("Não encontrei o Nin Online instalado pela Steam neste PC. Instale o jogo para usar o timer. Se você joga por outra versão, basta abrir o jogo.", Color.FromRgb(98, 30, 22));
+        if (GameState.Text == text) return;
+        GameState.Text = text;
+        GameBox.Background = new SolidColorBrush(color);
     }
-
-    void ShowGame() => GameState.Text = Games.SelectedItem is GameWindow g ? $"Jogo encontrado: {g.Title}" : "Procurando o Nin Online. Abra o jogo e ele será reconhecido.";
-
-    void Games_Changed(object s, SelectionChangedEventArgs e)
-    {
-        if (filling || !ready) return;
-        if (Games.SelectedItem is GameWindow g && demo is null) { settings.GameTitle = g.Title; Save(); }
-        ShowGame();
-    }
-
-    void Refresh_Click(object s, RoutedEventArgs e) => RefreshGames();
 
     async Task<(BitmapSource Shot, Area Area)?> Snip(string hint)
     {
-        if (Games.SelectedItem is not GameWindow g || Native.ClientArea(g.Handle) is not { } rect) { Say("Abra o Nin Online primeiro."); return null; }
+        if (game is not { } g || Native.ClientArea(g.Handle) is not { } rect) { Say("Abra o Nin Online primeiro."); return null; }
         WindowState = WindowState.Minimized;
         overlay.Hide();
         Native.BringToFront(g.Handle);
@@ -132,10 +128,10 @@ public partial class MainWindow : Window
     void Tick()
     {
         var now = DateTime.UtcNow;
-        if (Games.SelectedItem is null && now >= nextSearch) { nextSearch = now.AddSeconds(2); if (!Games.IsDropDownOpen) RefreshGames(); }
-        if (settings.Region is { } area && settings.Bar is { } bar && Games.SelectedItem is GameWindow g)
+        if (now >= nextSearch) { nextSearch = now.AddSeconds(2); LookForGame(); }
+        if (settings.Region is { } area && settings.Bar is { } bar && game is { } g)
         {
-            if (!Native.Exists(g.Handle)) { filling = true; Games.SelectedItem = null; filling = false; ShowGame(); detector.Reset(); Say("O jogo foi fechado."); }
+            if (!Native.Exists(g.Handle)) { Say("O jogo foi fechado."); LookForGame(); }
             else if (!Native.InFront(g.Handle)) detector.Pause(); // outra janela está na frente: não dá para saber o que houve
             else if (Native.ClientArea(g.Handle) is { } c)
             {
@@ -288,14 +284,14 @@ public partial class MainWindow : Window
         if (demo is not null) return;
         var (region, bar, timers) = (settings.Region, settings.Bar, settings.Timers.ToList());
         demo = new DemoWindow();
-        demo.Closed += (_, _) => { demo = null; (settings.Region, settings.Bar, settings.Timers) = (region, bar, timers); detector.Reset(); RefreshGames(); Save(); };
+        demo.Closed += (_, _) => { demo = null; (settings.Region, settings.Bar, settings.Timers) = (region, bar, timers); detector.Reset(); game = null; LookForGame(); Save(); };
         demo.Show();
         demo.Activate();
         await Task.Delay(700);
         if (demo is null) return;
-        RefreshGames();
-        Games.SelectedItem = ((List<GameWindow>)Games.ItemsSource).FirstOrDefault(w => w.Title == demo.Title);
-        if (Games.SelectedItem is GameWindow g && Native.ClientArea(g.Handle) is { } c && Native.Capture(c) is { } shot) Calibrate(Crop(shot, DemoWindow.BarArea), DemoWindow.BarArea);
+        game = Native.Windows().FirstOrDefault(w => w.Title == demo.Title);
+        LookForGame();
+        if (game is { } g && Native.ClientArea(g.Handle) is { } c && Native.Capture(c) is { } shot) Calibrate(Crop(shot, DemoWindow.BarArea), DemoWindow.BarArea);
         demo?.Fight();
     }
 }
