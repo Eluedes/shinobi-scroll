@@ -1,0 +1,34 @@
+<Window x:Class="NinAuxiliar.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Nin Auxiliar" Icon="icone.ico" WindowStyle="None" AllowsTransparency="True" Background="Transparent" Topmost="True" ShowActivated="False" ResizeMode="CanResizeWithGrip"
+        MinWidth="250" MinHeight="90" Foreground="{StaticResource Ink}" FontSize="14" UseLayoutRounding="True">
+  <!-- Só o fundo fica transparente. O texto continua forte, com sombra, para ler por cima de qualquer mapa. -->
+  <Border x:Name="Back" CornerRadius="8" BorderBrush="{StaticResource Line}" BorderThickness="1">
+    <DockPanel>
+      <DockPanel.Effect><DropShadowEffect ShadowDepth="0" BlurRadius="4" Opacity="1" Color="Black"/></DockPanel.Effect>
+      <DockPanel x:Name="Header" DockPanel.Dock="Top" Background="#30000000" Cursor="SizeAll">
+        <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource Flat}" Width="34" Content="×" FontSize="17" ToolTip="Fechar" AutomationProperties.Name="Fechar"/>
+        <Button x:Name="CompactButton" DockPanel.Dock="Right" Style="{StaticResource Flat}" Width="34" Content="–" ToolTip="Mostrar só os tempos" AutomationProperties.Name="Mostrar só os tempos"/>
+        <Button x:Name="BossesTab" Style="{StaticResource Flat}" Content="Bosses" Padding="14,7" BorderThickness="0,0,0,2"/>
+        <Button x:Name="ItemsTab" Style="{StaticResource Flat}" Content="Itens" Padding="14,7" BorderThickness="0,0,0,2"/>
+        <TextBlock x:Name="Grab" Text="Nin Auxiliar" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="10,6" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+      <DockPanel x:Name="Footer" DockPanel.Dock="Bottom" Background="#30000000">
+        <CheckBox x:Name="SoundBox" DockPanel.Dock="Right" Content="Som" Foreground="{StaticResource Ink}" VerticalAlignment="Center" Margin="8,6,18,6"/>
+        <TextBlock Text="Fundo" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="8,0,4,0"/>
+        <Slider x:Name="BackSlider" Minimum="5" Maximum="100" VerticalAlignment="Center" ToolTip="Transparência do fundo" AutomationProperties.Name="Transparência do fundo"/>
+      </DockPanel>
+      <TextBlock x:Name="Notice" DockPanel.Dock="Bottom" Style="{StaticResource Small}" Margin="8,4" Visibility="Collapsed"/>
+      <Grid>
+        <DockPanel x:Name="BossesPage">
+          <TextBox x:Name="BossSearch" DockPanel.Dock="Top" Tag="Adicionar boss" AutomationProperties.Name="Adicionar boss"/>
+          <StackPanel x:Name="BossFound" DockPanel.Dock="Top" Background="#A0000000" Margin="8,0"/>
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="BossList"/></ScrollViewer>
+        </DockPanel>
+        <DockPanel x:Name="ItemsPage" Visibility="Collapsed">
+          <TextBox x:Name="ItemSearch" DockPanel.Dock="Top" Tag="Buscar item" AutomationProperties.Name="Buscar item"/>
+          <ScrollViewer x:Name="ItemScroll" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="ItemView"/></ScrollViewer>
+        </DockPanel>
+      </Grid>
+    </DockPanel>
+  </Border>
+</Window>

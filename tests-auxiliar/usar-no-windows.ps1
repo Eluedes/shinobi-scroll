@@ -1,0 +1,89 @@
+# Abre o Nin Auxiliar no Windows, usa como uma pessoa usaria (mouse e teclado) e salva capturas.
+# O Bloco de Notas faz o papel do jogo: ele tem que continuar com o foco depois de um clique em Matei.
+# Baixa o catalogo real do ninscroll.app. Texto sem acento de proposito: o PowerShell 5 le este arquivo como ANSI.
+param([string]$Exe, [string]$Fotos)
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+Add-Type @'
+using System; using System.Runtime.InteropServices;
+public static class U {
+  [DllImport("user32")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32")] public static extern void mouse_event(uint f, int x, int y, int d, IntPtr e);
+  [DllImport("user32")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e);
+  [DllImport("user32")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+}
+'@
+function Frente { $p = [uint32]0; [void][U]::GetWindowThreadProcessId([U]::GetForegroundWindow(), [ref]$p); $p }
+function Confere($ok, $texto) { if (-not $ok) { Foto 'falha'; throw "FALHOU: $texto" }; Write-Host "ok: $texto" }
+function Foto($nome) {
+  $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+  [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
+  $i.Save((Join-Path (Resolve-Path $Fotos) "$nome.png"))
+}
+function Acha($prop, $valor, $segundos = 15) {
+  $c = New-Object System.Windows.Automation.PropertyCondition $prop, $valor
+  for ($i = 0; $i -lt $segundos * 4; $i++) {
+    $e = $script:janela.FindFirst('Descendants', $c)
+    if ($e) { return $e }
+    Start-Sleep -Milliseconds 250
+  }
+  Foto 'falha'; throw "FALHOU: nao achei $valor"
+}
+$Id = [System.Windows.Automation.AutomationElement]::AutomationIdProperty
+function Clica($id) {
+  $r = (Acha $Id $id).Current.BoundingRectangle
+  [void][U]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)); Start-Sleep -Milliseconds 150
+  [U]::mouse_event(2, 0, 0, 0, 0); [U]::mouse_event(4, 0, 0, 0, 0); Start-Sleep -Milliseconds 500
+}
+function Tempo($boss) { (Acha $Id "tempo-$boss").Current.Name }
+
+# O programa nao pode conter nenhuma chamada de captura de tela, leitura de processo, envio de teclas ou gancho de teclado.
+$bytes = [IO.File]::ReadAllBytes((Resolve-Path $Exe))
+$texto = [Text.Encoding]::ASCII.GetString($bytes) + [Text.Encoding]::Unicode.GetString($bytes)
+foreach ($x in 'BitBlt', 'PrintWindow', 'CopyFromScreen', 'GetPixel', 'OpenProcess', 'ReadProcessMemory', 'WriteProcessMemory', 'SendInput', 'keybd_event', 'mouse_event', 'SetWindowsHook', 'GetAsyncKeyState', 'EnumWindows', 'FindWindow', 'GetForegroundWindow') {
+  Confere (-not $texto.Contains($x)) "o exe nao contem $x"
+}
+
+$jogo = Start-Process notepad -PassThru -WindowStyle Maximized; Start-Sleep 3
+$app = Start-Process (Resolve-Path $Exe) -PassThru
+for ($i = 0; $i -lt 60 -and $app.MainWindowHandle -eq 0; $i++) { Start-Sleep -Milliseconds 500; $app.Refresh() }
+Confere ($app.MainWindowHandle -ne 0) 'a janela abriu'
+$janela = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
+$foco = Frente
+Confere ($foco -ne $app.Id) 'abrir nao rouba o foco'
+Start-Sleep 8 # catalogo do site
+
+Clica 'BossSearch'
+Confere ((Frente) -eq $app.Id) 'clicar na pesquisa liga o teclado'
+[System.Windows.Forms.SendKeys]::SendWait('gafuki'); Start-Sleep 1; Foto '1-busca'
+[System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+[System.Windows.Forms.SendKeys]::SendWait('kiritomo'); Start-Sleep 1; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 1
+
+# Volta para o "jogo" e marca os dois sem tirar o foco dele.
+[void][U]::SetCursorPos(200, 400); [U]::mouse_event(2, 0, 0, 0, 0); [U]::mouse_event(4, 0, 0, 0, 0); Start-Sleep 1
+Confere ((Frente) -ne $app.Id) 'o jogo voltou a ter o foco'
+Clica 'matei-gafuki'; Clica 'matei-kiritomo'
+Confere ((Frente) -ne $app.Id) 'clicar em Matei nao tira o foco do jogo'
+Confere ((Tempo 'gafuki') -match '^(10:00|9:5\d)$') "Gafuki conta de 10 min: $(Tempo 'gafuki')"
+Foto '2-contando'
+Start-Sleep 16
+Confere ((Tempo 'kiritomo') -eq 'Nasceu') 'Kiritomo nasceu depois de 15 s'
+foreach ($k in 0x11, 0x10, 0x31) { [U]::keybd_event($k, 0, 0, 0) }; foreach ($k in 0x31, 0x10, 0x11) { [U]::keybd_event($k, 0, 2, 0) }; Start-Sleep 1
+Confere ((Tempo 'kiritomo') -match '^0:1\d$') "Ctrl+Shift+1 marca o ultimo boss: $(Tempo 'kiritomo')"
+
+Clica 'ItemsTab'; Clica 'ItemSearch'
+[System.Windows.Forms.SendKeys]::SendWait('blood katana'); Start-Sleep 1
+Clica 'blood-katana'; Start-Sleep 2
+[void](Acha $Id 'wooden-katana'); Foto '3-item'
+Clica 'CompactButton'; Start-Sleep 1; Foto '4-compacta'
+Clica 'CloseButton'; Confere ($app.WaitForExit(5000)) 'fecha'
+
+# A contagem continua ao reabrir.
+$app = Start-Process (Resolve-Path $Exe) -PassThru
+for ($i = 0; $i -lt 60 -and $app.MainWindowHandle -eq 0; $i++) { Start-Sleep -Milliseconds 500; $app.Refresh() }
+$janela = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
+Confere ((Tempo 'gafuki') -match '^(9|8):\d\d$') "a contagem continua ao reabrir: $(Tempo 'gafuki')"
+$app.Kill(); if (-not $jogo.HasExited) { $jogo.Kill() }
+Write-Host 'tudo certo'
