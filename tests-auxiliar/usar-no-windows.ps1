@@ -29,7 +29,9 @@ function Acha($prop, $valor, $segundos = 15) {
     if ($e) { return $e }
     Start-Sleep -Milliseconds 250
   }
-  Foto 'falha'; throw "FALHOU: nao achei $valor"
+  Foto 'falha'
+  Write-Host "na tela:" (($script:janela.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.AutomationId + '=' + $_.Current.Name }) -join ' | ')
+  throw "FALHOU: nao achei $valor"
 }
 $PorId = [System.Windows.Automation.AutomationElement]::AutomationIdProperty
 function Clica($id) {
@@ -68,7 +70,8 @@ $janela = Janela 'BossSearch'
 Confere $true 'com o jogo aberto, a janela aparece'
 $foco = Frente
 Confere ($foco -ne $app.Id) 'abrir nao rouba o foco'
-Start-Sleep 8 # catalogo do site
+$t = Get-Date; [void](Acha ([System.Windows.Automation.AutomationElement]::NameProperty) 'Digite acima o nome de um boss para adicionar.' 60)
+Write-Host "catalogo baixado em $([int]((Get-Date) - $t).TotalSeconds) s"
 
 Clica 'BossSearch'
 Confere ((Frente) -eq $app.Id) 'clicar na pesquisa liga o teclado'
