@@ -14,6 +14,17 @@ public static class U {
   [DllImport("user32")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e);
   [DllImport("user32")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+  delegate bool Cada(IntPtr h, IntPtr p);
+  [DllImport("user32")] static extern bool EnumWindows(Cada f, IntPtr p);
+  [DllImport("user32")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);
+  [DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
+  public static string Janelas() {
+    var tudo = new System.Text.StringBuilder();
+    EnumWindows((h, _) => { var t = new System.Text.StringBuilder(80); var c = new System.Text.StringBuilder(80); uint p;
+      if (IsWindowVisible(h) && GetWindowText(h, t, 80) > 0) { GetClassName(h, c, 80); GetWindowThreadProcessId(h, out p); tudo.Append(p + ":" + t + " [" + c + "] | "); } return true; }, IntPtr.Zero);
+    return tudo.ToString();
+  }
 }
 '@
 function Frente { $p = [uint32]0; [void][U]::GetWindowThreadProcessId([U]::GetForegroundWindow(), [ref]$p); $p }
@@ -51,7 +62,11 @@ function Janela($id) {
     foreach ($w in [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $dono)) { if ($w.FindFirst('Descendants', $tem)) { return $w } }
     Start-Sleep -Milliseconds 250
   }
-  Foto 'falha'; throw "FALHOU: nenhuma janela com $id"
+  Foto 'falha'
+  Write-Host "programa: pid $($app.Id), fechou: $($app.HasExited), respondendo: $($app.Responding)"
+  Write-Host "janelas visiveis: $([U]::Janelas())"
+  foreach ($w in [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $dono)) { Write-Host "vista pelo teste: $($w.Current.Name), $($w.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition).Count) partes" }
+  throw "FALHOU: nenhuma janela com $id"
 }
 function Tempo($boss) { (Acha $PorId "tempo-$boss").Current.Name }
 
@@ -124,5 +139,10 @@ $janela = Janela 'tempo-gafuki'
 Confere ((Tempo 'gafuki') -match '^(9|8):\d\d$') "a contagem continua ao reabrir: $(Tempo 'gafuki')"
 $jogo.Kill(); $janela = Janela 'Waiting'
 Confere $true 'o jogo fechou, volta a esperar'
+foreach ($vez in 1..6) {
+  $jogo = AbreJogo; $janela = Janela 'tempo-gafuki'
+  $jogo.Kill(); $janela = Janela 'Waiting'
+}
+Confere $true 'abriu e fechou o jogo mais 6 vezes'
 $app.Kill()
 Write-Host 'tudo certo'
