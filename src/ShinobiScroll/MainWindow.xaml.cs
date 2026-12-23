@@ -112,7 +112,7 @@ public partial class MainWindow : Window
         BackLabel.Text = L.T("Fundo", "Opacity", "Fondo");
         Label(BackSlider, L.T("Transparência do fundo", "Background opacity", "Transparencia del fondo"));
         SiteButton.ToolTip = L.T("Abrir o site ninscroll.app no navegador", "Open ninscroll.app in the browser", "Abrir ninscroll.app en el navegador");
-        CreditsButton.Content = L.T("Créditos", "Credits", "Créditos");
+        Label(CreditsButton, L.T("Créditos", "Credits", "Créditos"));
         Label(CloseButton, L.T("Fechar", "Close", "Cerrar"));
         Label(CompactButton, settings.Compact ? L.T("Mostrar tudo", "Show everything", "Mostrar todo") : L.T("Mostrar só os tempos", "Show only the timers", "Mostrar solo los tiempos"));
         AuthorLabel.Text = L.T("Criador", "Creator", "Creador");

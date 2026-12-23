@@ -24,11 +24,11 @@
           <Button x:Name="ItemsTab" Style="{StaticResource Flat}" Padding="8,6" BorderThickness="0,0,0,3" FontWeight="SemiBold"/>
         </UniformGrid>
         <DockPanel x:Name="Footer" DockPanel.Dock="Bottom" Background="{StaticResource Band}">
-          <Button x:Name="CreditsButton" DockPanel.Dock="Right" Style="{StaticResource Main}" FontSize="12" Padding="6,3" Margin="4,6,18,6"/>
-          <Button x:Name="LangButton" DockPanel.Dock="Right" Style="{StaticResource Main}" FontSize="12" Padding="4,3" MinWidth="28" Margin="4,6,0,6"/>
-          <CheckBox x:Name="SoundBox" DockPanel.Dock="Right" Style="{StaticResource Speaker}" VerticalAlignment="Center" Margin="4,0,0,0"/>
+          <CheckBox x:Name="SoundBox" DockPanel.Dock="Right" Style="{StaticResource Speaker}" VerticalAlignment="Center" Margin="6,0,18,0"/>
+          <Button x:Name="CreditsButton" DockPanel.Dock="Right" Style="{StaticResource Main}" Width="28" Height="24" Padding="0" Margin="6,6,0,6"><Path Style="{StaticResource Stroke}" StrokeThickness="2.4" Data="M4,0 V0.1 M2,5 H4 V11 M1.5,11 H6.5"/></Button>
+          <Button x:Name="LangButton" DockPanel.Dock="Right" Style="{StaticResource Main}" FontSize="12" Width="28" Height="24" Padding="0" Margin="6,6,0,6"/>
           <TextBlock x:Name="BackLabel" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="8,0,4,0"/>
-          <Button x:Name="SiteButton" DockPanel.Dock="Right" Style="{StaticResource Main}" Content="NinScroll" FontSize="12" Padding="6,3" Margin="4,6,0,6"/>
+          <Button x:Name="SiteButton" DockPanel.Dock="Right" Style="{StaticResource Main}" Content="NinScroll" FontSize="12" Height="24" Padding="8,0" Margin="6,6,0,6"/>
           <Slider x:Name="BackSlider" Minimum="5" Maximum="100" LargeChange="10" VerticalAlignment="Center"/>
         </DockPanel>
         <TextBlock x:Name="Notice" DockPanel.Dock="Bottom" Style="{StaticResource Small}" Margin="8,4" Visibility="Collapsed"/>
