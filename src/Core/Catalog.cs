@@ -20,12 +20,14 @@ public sealed class Entry
     public (string Pt, string En, string Es) Names { get; }
     public string Name => new[] { L.T(Names.Pt, Names.En, Names.Es), Names.En, Names.Pt }.FirstOrDefault(n => n != "") ?? Id;
     /// <summary>Nome em inglês, ou vazio quando é igual ao que já aparece.</summary>
-    public string English => Names.En != Name ? Names.En : "";
+    public string English => string.Equals(Names.En, Name, StringComparison.OrdinalIgnoreCase) ? "" : Names.En;
     public string Group { get; }
     public string Rarity { get; }
     public string? FirstPlace { get; }
     public double? Level { get; }
     public double? RespawnSeconds { get; }
+    public double? Health { get; }
+    public double? Experience { get; }
     public bool InStoryArc { get; }
     public bool Cash { get; }
     public bool Coupon { get; }
@@ -45,6 +47,8 @@ public sealed class Entry
         FirstPlace = Items(x, "points").Select(p => Text(p, "place")).FirstOrDefault();
         Level = Number(x.Element("itemDetails"), "level") ?? Number(x.Element("stats"), "level");
         RespawnSeconds = Number(x.Element("stats"), "respawnSeconds");
+        Health = Number(x.Element("stats"), "npcHealth");
+        Experience = Number(x.Element("stats"), "npcExperience");
         InStoryArc = Items(x, "storyArcs").Any();
         var origins = x.Element("origins");
         (Cash, Coupon) = (origins?.Element("cash") != null, origins?.Element("coupon") != null);
@@ -65,7 +69,7 @@ public sealed class Entry
     static double? Number(XElement? x, string name) => double.TryParse(Text(x, name), NumberStyles.Float, CultureInfo.InvariantCulture, out double n) ? n : null;
 }
 
-/// <summary>Uma linha da ficha do item. Item preenchido quer dizer que a linha abre a ficha dele.</summary>
+/// <summary>Uma linha da ficha. Item preenchido quer dizer que a linha abre a ficha dele.</summary>
 public sealed record Line(string Title, string Right = "", string Detail = "", Entry? Item = null);
 public sealed record Section(string Title, IReadOnlyList<Line> Lines);
 
@@ -109,13 +113,15 @@ public sealed class Catalog
     };
 
     readonly Dictionary<string, Entry> index;
-    readonly List<(Entry Entry, string[] Keys)> items, bosses;
+    readonly List<(Entry Entry, string[] Keys)> items, bosses, monsters;
 
     public Catalog(IReadOnlyCollection<Entry> entries)
     {
         index = entries.GroupBy(e => e.Key).ToDictionary(g => g.Key, g => g.First());
         items = [.. entries.Where(e => e.Category == "items").Select(Keyed)];
         bosses = [.. entries.Where(e => e.Category == "bestiary" && e.Group == "bosses" && e.RespawnSeconds > 0).Select(Keyed)];
+        // Invocação é técnica de jogador, não monstro do mapa.
+        monsters = [.. entries.Where(e => e.Category == "bestiary" && e.Group != "summons").Select(Keyed)];
     }
 
     public static Catalog Load(Stream json)
@@ -129,9 +135,11 @@ public sealed class Catalog
 
     public int ItemCount => items.Count;
     public int BossCount => bosses.Count;
+    public IEnumerable<Entry> Monsters => monsters.Select(m => m.Entry);
     public IEnumerable<Entry> Items => items.Select(i => i.Entry);
     public Entry? Boss(string id) => bosses.FirstOrDefault(b => b.Entry.Id == id).Entry;
     public List<Entry> SearchItems(string text, int limit = 30) => Search(items, text, limit);
+    public List<Entry> SearchMonsters(string text, int limit = 30) => Search(monsters, text, limit);
     public List<Entry> SearchBosses(string text, int limit = 5) => Search(bosses, text, limit);
 
     static (Entry, string[]) Keyed(Entry e) => (e, [.. new[] { e.Names.Pt, e.Names.En, e.Names.Es }.Concat(e.Aliases).Select(Normalize).Where(k => k != "").Distinct()]);
@@ -185,17 +193,35 @@ public sealed class Catalog
     static string Join(params string?[] parts) => string.Join(" · ", parts.Where(p => !string.IsNullOrEmpty(p)));
     static string Number(double n) => n.ToString("#,0.###", L.Culture);
 
-    public string ItemDetail(Entry item, bool level = false) =>
+    /// <summary>A linha de baixo do nome. Com full, a da ficha aberta, que traz mais informação.</summary>
+    public string Detail(Entry e, bool full = false) => e.Category != "bestiary" ? ItemDetail(e, full) : Lines(
+        Join(e.English, e.Group == "bosses" ? "Boss" : "", e.Level is > 0 and { } n ? L.T("Nível ", "Level ", "Nivel ") + Number(n) : "", e.RespawnSeconds is > 0 and { } s ? L.T("renasce em ", "respawns in ", "reaparece en ") + Duration(s) : ""),
+        full ? Join(e.Health is > 0 and { } hp ? Number(hp) + L.T(" de vida", " HP", " de vida") : "", e.Experience is > 0 and { } xp ? Number(xp) + " XP" : "") : "");
+
+    string ItemDetail(Entry item, bool level = false) =>
         Join(item.English, Rarity(item.Rarity), level && item.Level is > 0 and { } n ? L.T("Nível ", "Level ", "Nivel ") + Number(n) : "");
+
+    static string Odds(Link l) => Join(l.Amount > 1 ? Number(l.Amount!.Value) + "×" : "", l.Chance is { } c ? Number(c) + "%" : l.Rate == "Below 1%" ? L.T("menos de 1%", "under 1%", "menos de 1%") : "");
+
+    List<Section> DescribeMonster(Entry monster)
+    {
+        var drops = Linked(monster, "drops").OrderByDescending(x => x.Link.Chance ?? -1).ThenBy(x => x.Target.Name, StringComparer.Ordinal)
+            .Select(x => new Line(x.Target.Name, Odds(x.Link), x.Target.Category == "items" ? ItemDetail(x.Target) : L.T("Título", "Title", "Título"), x.Target.Category == "items" ? x.Target : null)).ToList();
+        if (drops.Count == 0) drops.Add(new(L.T("O NinScroll ainda não informa drops.", "NinScroll lists no drops yet.", "NinScroll todavía no indica objetos.")));
+        var maps = Maps(monster).Select(m => new Line(m)).ToList();
+        if (maps.Count == 0) maps.Add(new(monster.InStoryArc ? L.T("Aparece em arco de história", "Appears in a story arc", "Aparece en un arco de historia") : NoMap));
+        return [new(L.T("O que dropa", "Drops", "Qué suelta"), drops), new(L.T("Onde fica", "Where to find it", "Dónde está"), maps)];
+    }
 
     public List<Section> Describe(Entry item)
     {
+        if (item.Category == "bestiary") return DescribeMonster(item);
         var list = new List<Section>();
         void Add(string title, IEnumerable<Line> lines) { var l = lines.ToList(); if (l.Count > 0) list.Add(new(title, l)); }
 
         Line Creature((Link Link, Entry Target) x) => new(x.Target.Name + (x.Target.Group == "bosses" ? " (boss)" : ""),
-            Join(x.Link.Amount > 1 ? Number(x.Link.Amount!.Value) + "×" : "", x.Link.Chance is { } c ? Number(c) + "%" : x.Link.Rate == "Below 1%" ? L.T("menos de 1%", "under 1%", "menos de 1%") : ""),
-            Lines(x.Target.English, MapText(Maps(x.Target), x.Target.InStoryArc ? L.T("Aparece em arco de história. ", "Appears in a story arc. ", "Aparece en un arco de historia. ") + NoMap : NoMap)));
+            Odds(x.Link),
+            Lines(x.Target.English, MapText(Maps(x.Target), x.Target.InStoryArc ? L.T("Aparece em arco de história. ", "Appears in a story arc. ", "Aparece en un arco de historia. ") + NoMap : NoMap)), x.Target.Category == "bestiary" ? x.Target : null);
 
         Add(L.T("Quem dropa", "Dropped by", "Quién lo suelta"), Linked(item, "droppedBy").OrderByDescending(x => x.Link.Chance ?? -1).Select(Creature));
         if (item.Recipe is { } r)

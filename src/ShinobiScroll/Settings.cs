@@ -16,6 +16,10 @@ public sealed class Settings
     [DataMember] public string Selected = "";
     [DataMember] public double Background = 60;
     [DataMember] public bool Sound = true;
+    /// <summary>Um dos nomes de Sounds.All. Vazio usa o primeiro.</summary>
+    [DataMember] public string? Chime;
+    /// <summary>De 0 a 100. Vazio em configurações salvas antes de o volume existir.</summary>
+    [DataMember] public double? Volume;
     [DataMember] public bool Compact;
     /// <summary>pt, en ou es. Vazio usa o idioma do Windows.</summary>
     [DataMember] public string? Language;

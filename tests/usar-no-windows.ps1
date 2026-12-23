@@ -14,6 +14,17 @@ public static class U {
   [DllImport("user32")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e);
   [DllImport("user32")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+  delegate bool Cada(IntPtr h, IntPtr p);
+  [DllImport("user32")] static extern bool EnumWindows(Cada f, IntPtr p);
+  [DllImport("user32")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);
+  [DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
+  public static string Janelas() {
+    var tudo = new System.Text.StringBuilder();
+    EnumWindows((h, _) => { var t = new System.Text.StringBuilder(80); var c = new System.Text.StringBuilder(80); uint p;
+      if (IsWindowVisible(h) && GetWindowText(h, t, 80) > 0) { GetClassName(h, c, 80); GetWindowThreadProcessId(h, out p); tudo.Append(p + ":" + t + " [" + c + "] | "); } return true; }, IntPtr.Zero);
+    return tudo.ToString();
+  }
 }
 '@
 function Frente { $p = [uint32]0; [void][U]::GetWindowThreadProcessId([U]::GetForegroundWindow(), [ref]$p); $p }
@@ -51,7 +62,15 @@ function Janela($id) {
     foreach ($w in [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $dono)) { if ($w.FindFirst('Descendants', $tem)) { return $w } }
     Start-Sleep -Milliseconds 250
   }
-  Foto 'falha'; throw "FALHOU: nenhuma janela com $id"
+  Foto 'falha'
+  Write-Host "programa: pid $($app.Id), fechou: $($app.HasExited), respondendo: $($app.Responding)"
+  Write-Host "janelas visiveis: $([U]::Janelas())"
+  foreach ($vez in 1..3) {
+    $app.Refresh(); Write-Host "cpu usada: $($app.TotalProcessorTime.TotalSeconds) s, fila de janelas: $([U]::Janelas())"
+    foreach ($w in [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $dono)) { Write-Host "vista pelo teste: '$($w.Current.Name)' $($w.Current.ClassName) $($w.Current.BoundingRectangle):" (($w.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.AutomationId + '=' + $_.Current.Name }) -join ' | ') }
+    Start-Sleep 3
+  }
+  throw "FALHOU: nenhuma janela com $id"
 }
 function Tempo($boss) { (Acha $PorId "tempo-$boss").Current.Name }
 
@@ -84,9 +103,9 @@ Write-Host "ok: catalogo pronto em $([int]((Get-Date) - $t).TotalSeconds) s"
 Clica 'CreditsButton'; Foto '1-credits-en'
 Confere ((Acha $PorId 'Disclaimer').Current.Name -match 'not affiliated') 'creditos em ingles'
 Confere (-not $janela.FindFirst('Descendants', (New-Object System.Windows.Automation.PropertyCondition $PorId, 'BossesTab'))) 'creditos sem as abas'
-Clica 'LangEs'; Confere ((Acha $PorId 'CreditsClose').Current.Name -eq 'Volver') 'troca para espanhol'
-Clica 'LangPt'; Confere ((Acha $PorId 'CreditsClose').Current.Name -eq 'Voltar') 'troca para portugues'
-Clica 'CreditsClose'; [void](Acha $PorId 'BossesTab')
+Clica 'LangButton'; Confere ((Acha $PorId 'CreditsClose').Current.Name -eq 'Volver') 'troca para espanhol'
+Clica 'LangButton'; Confere ((Acha $PorId 'CreditsClose').Current.Name -eq 'Voltar') 'troca para portugues'
+Clica 'CreditsClose'; [void](Acha $PorId 'BossesTab'); Foto '1-barra-pt'
 Clica 'BossSearch'
 Confere ((Frente) -eq $app.Id) 'clicar na pesquisa liga o teclado'
 [System.Windows.Forms.SendKeys]::SendWait('gafuki'); Start-Sleep 1; Foto '1-busca'
@@ -105,12 +124,38 @@ Confere ((Tempo 'kiritomo') -eq 'Nasceu') 'Kiritomo nasceu depois de 15 s'
 foreach ($k in 0x11, 0x10, 0x31) { [U]::keybd_event($k, 0, 0, 0) }; foreach ($k in 0x31, 0x10, 0x11) { [U]::keybd_event($k, 0, 2, 0) }; Start-Sleep 1
 Confere ((Tempo 'kiritomo') -match '^0:1\d$') "Ctrl+Shift+1 marca o ultimo boss: $(Tempo 'kiritomo')"
 
+Clica 'MonstersTab'; Clica 'MonsterSearch'
+[System.Windows.Forms.SendKeys]::SendWait('larva'); Start-Sleep 1
+Clica 'larva'; [void](Acha $PorId 'cocoon'); Foto '3-monstro'; Clica 'cocoon'; [void](Acha $PorId 'larva')
+Confere $true 'monstro mostra o drop, e o drop abre o item'
 Clica 'ItemsTab'; Clica 'ItemSearch'
 [System.Windows.Forms.SendKeys]::SendWait('blood katana'); Start-Sleep 1
 Clica 'blood-katana'; Start-Sleep 2
 [void](Acha $PorId 'wooden-katana'); Foto '3-item'
-Clica 'SoundBox'; Confere ((Acha $PorId 'SoundBox').Current.Name -eq 'Som desligado') 'o icone desliga o som'; Foto '4-mudo'; Clica 'SoundBox'
+Clica 'SoundBox'; Clica 'SoundSwitch'; Confere ((Acha $PorId 'SoundBox').Current.Name -eq 'Som desligado') 'desliga o som'; Foto '4-mudo'
+Clica 'som-taiko'; Confere ((Acha $PorId 'SoundBox').Current.Name -eq 'Som ligado') 'escolher um som liga de novo'
+$antes = (Acha $PorId 'VolumeText').Current.Name; Clica 'VolumeSlider'; $depois = (Acha $PorId 'VolumeText').Current.Name
+Confere ($antes -eq '70%' -and $depois -ne $antes) "o volume muda: $antes para $depois"; Foto '4-som'; Clica 'SoundBox'
+$salvo = Get-Content (Join-Path $env:APPDATA 'ShinobiScroll/config.json') -Raw
+Confere ($salvo -match '"Chime":"taiko"' -and $salvo -notmatch '"Volume":70[,}]') 'guarda o som e o volume'
 Clica 'CreditsButton'; [void](Acha $PorId 'CreditsAuthor'); $d = (Acha $PorId 'DataDate').Current.Name; Confere ($d -match '^Dados d') "dados: $d"; Foto '5-creditos'; Clica 'CreditsClose'; [void](Acha $PorId 'wooden-katana')
+
+# Seguranca: nada no cache pode ser imagem ou texto aberto. O catalogo baixado tem que estar cifrado.
+$cache = Join-Path $env:LOCALAPPDATA 'ShinobiScroll'
+$arquivos = Get-ChildItem $cache -Recurse -File
+Write-Host "cache: $(($arquivos | ForEach-Object { $_.FullName.Substring($cache.Length) + '(' + $_.Length + ')' }) -join ', ')"
+function Inicio($arq) { $f = [IO.File]::OpenRead($arq); $b = New-Object byte[] 4; [void]$f.Read($b, 0, 4); $f.Close(); return $b }
+$abertas = $arquivos | Where-Object { $_.Extension -in '.png', '.jpg', '.jpeg', '.gif' -or ((Inicio $_.FullName)[0] -eq 0x89 -and (Inicio $_.FullName)[1] -eq 0x50) }
+Confere (-not $abertas) "cache sem imagens abertas (achei: $($abertas.Name -join ', '))"
+$imgs = $arquivos | Where-Object { $_.FullName -like '*\imagens\*' }
+# O site as vezes recusa as maquinas do GitHub, entao pode nao haver imagens; se houver, tem que ser .dat cifrado.
+Write-Host "imagens em cache: $($imgs.Count)"
+Confere (($imgs | Where-Object { $_.Extension -ne '.dat' }).Count -eq 0) 'as imagens em cache (se houver) tem nome .dat embaralhado'
+if ($d -match '^Dados d') {
+  $cat = Join-Path $cache 'catalogo.json'
+  Confere ((Inicio $cat)[0] -ne 0x7B) 'o catalogo baixado fica cifrado, nao comeca com {'
+  Foto '7-cache-cifrado'
+}
 Clica 'CompactButton'; Start-Sleep 1; Foto '6-compacta'
 Clica 'CloseButton'; Confere ($app.WaitForExit(5000)) 'fecha'
 
@@ -120,5 +165,10 @@ $janela = Janela 'tempo-gafuki'
 Confere ((Tempo 'gafuki') -match '^(9|8):\d\d$') "a contagem continua ao reabrir: $(Tempo 'gafuki')"
 $jogo.Kill(); $janela = Janela 'Waiting'
 Confere $true 'o jogo fechou, volta a esperar'
+foreach ($vez in 1..6) {
+  $jogo = AbreJogo; $janela = Janela 'tempo-gafuki'
+  $jogo.Kill(); $janela = Janela 'Waiting'
+}
+Confere $true 'abriu e fechou o jogo mais 6 vezes'
 $app.Kill()
 Write-Host 'tudo certo'

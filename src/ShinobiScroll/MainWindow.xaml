@@ -21,21 +21,36 @@
         <DockPanel.Effect><DropShadowEffect ShadowDepth="0" BlurRadius="4" Opacity="1" Color="Black"/></DockPanel.Effect>
         <UniformGrid x:Name="Tabs" DockPanel.Dock="Top" Rows="1" Background="{StaticResource Band}">
           <Button x:Name="BossesTab" Style="{StaticResource Flat}" Padding="8,6" BorderThickness="0,0,0,3" FontWeight="SemiBold"/>
+          <Button x:Name="MonstersTab" Style="{StaticResource Flat}" Padding="8,6" BorderThickness="0,0,0,3" FontWeight="SemiBold"/>
           <Button x:Name="ItemsTab" Style="{StaticResource Flat}" Padding="8,6" BorderThickness="0,0,0,3" FontWeight="SemiBold"/>
         </UniformGrid>
         <DockPanel x:Name="Footer" DockPanel.Dock="Bottom" Background="{StaticResource Band}">
-          <Button x:Name="CreditsButton" DockPanel.Dock="Right" Style="{StaticResource Main}" FontSize="12" Padding="8,3" Margin="6,6,18,6"/>
-          <CheckBox x:Name="SoundBox" DockPanel.Dock="Right" Style="{StaticResource Speaker}" VerticalAlignment="Center" Margin="6,0,0,0"/>
-          <TextBlock x:Name="BackLabel" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="8,0,6,0"/>
-          <Button x:Name="SiteButton" DockPanel.Dock="Right" Style="{StaticResource Main}" Content="NinScroll" FontSize="12" Padding="8,3" Margin="6,6,0,6"/>
+          <CheckBox x:Name="SoundBox" DockPanel.Dock="Right" Style="{StaticResource Speaker}" VerticalAlignment="Center" Margin="6,0,18,0"/>
+          <Button x:Name="CreditsButton" DockPanel.Dock="Right" Style="{StaticResource Main}" Width="28" Height="24" Padding="0" Margin="6,6,0,6"><Path Style="{StaticResource Stroke}" StrokeThickness="2.4" Data="M4,0 V0.1 M2,5 H4 V11 M1.5,11 H6.5"/></Button>
+          <Button x:Name="LangButton" DockPanel.Dock="Right" Style="{StaticResource Main}" Width="28" Height="24" Padding="0" Margin="6,6,0,6"><Image x:Name="Flag" Width="21" Height="14"/></Button>
+          <TextBlock x:Name="BackLabel" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="8,0,4,0"/>
+          <Button x:Name="SiteButton" DockPanel.Dock="Right" Style="{StaticResource Main}" Content="NinScroll" FontSize="12" Height="24" Padding="8,0" Margin="6,6,0,6"/>
           <Slider x:Name="BackSlider" Minimum="5" Maximum="100" LargeChange="10" VerticalAlignment="Center"/>
         </DockPanel>
+        <StackPanel x:Name="SoundPanel" DockPanel.Dock="Bottom" Background="{StaticResource Band}" Visibility="Collapsed">
+          <DockPanel Margin="8,8,8,4">
+            <Button x:Name="SoundSwitch" DockPanel.Dock="Right" Style="{StaticResource Main}" FontSize="12" MinWidth="70" Height="24" Padding="8,0"/>
+            <TextBlock x:Name="VolumeLabel" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+            <TextBlock x:Name="VolumeText" DockPanel.Dock="Right" Style="{StaticResource Small}" Width="38" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <Slider x:Name="VolumeSlider" Minimum="5" Maximum="100" LargeChange="10" VerticalAlignment="Center"/>
+          </DockPanel>
+          <UniformGrid x:Name="SoundChoices" Rows="1" Margin="6,0,6,6"/>
+        </StackPanel>
         <TextBlock x:Name="Notice" DockPanel.Dock="Bottom" Style="{StaticResource Small}" Margin="8,4" Visibility="Collapsed"/>
         <Grid>
           <DockPanel x:Name="BossesPage">
             <TextBox x:Name="BossSearch" DockPanel.Dock="Top"/>
             <StackPanel x:Name="BossFound" DockPanel.Dock="Top" Background="#B0141814" Margin="8,0"/>
             <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="BossList"/></ScrollViewer>
+          </DockPanel>
+          <DockPanel x:Name="MonstersPage" Visibility="Collapsed">
+            <TextBox x:Name="MonsterSearch" DockPanel.Dock="Top"/>
+            <ScrollViewer x:Name="MonsterScroll" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="MonsterView"/></ScrollViewer>
           </DockPanel>
           <DockPanel x:Name="ItemsPage" Visibility="Collapsed">
             <TextBox x:Name="ItemSearch" DockPanel.Dock="Top"/>
@@ -48,13 +63,7 @@
               <TextBlock x:Name="SourceLabel" Style="{StaticResource Small}" HorizontalAlignment="Center"/>
               <TextBlock x:Name="CreditsSource" Text="NinScroll" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource Soft}" HorizontalAlignment="Center"/>
               <TextBlock x:Name="DataDate" Style="{StaticResource Small}" HorizontalAlignment="Center" TextAlignment="Center"/>
-              <Border Background="{StaticResource Band}" CornerRadius="2" Padding="10,7" Margin="0,10"><TextBlock x:Name="Disclaimer" MinHeight="48" FontSize="13" TextWrapping="Wrap" TextAlignment="Center"/></Border>
-              <TextBlock x:Name="LanguageLabel" Style="{StaticResource Small}" HorizontalAlignment="Center" Margin="0,0,0,3"/>
-              <UniformGrid Rows="1" Margin="0,0,0,12">
-                <Button x:Name="LangPt" Content="Português" FontSize="13" Margin="2,0"/>
-                <Button x:Name="LangEn" Content="English" FontSize="13" Margin="2,0"/>
-                <Button x:Name="LangEs" Content="Español" FontSize="13" Margin="2,0"/>
-              </UniformGrid>
+              <Border Background="{StaticResource Band}" CornerRadius="2" Padding="10,7" Margin="0,10"><TextBlock x:Name="Disclaimer" FontSize="13" TextWrapping="Wrap" TextAlignment="Center"/></Border>
               <Button x:Name="CreditsClose" Style="{StaticResource Main}" HorizontalAlignment="Center"/>
             </StackPanel>
           </ScrollViewer>

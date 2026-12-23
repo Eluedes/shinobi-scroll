@@ -58,16 +58,11 @@ static class Site
         }
         catch (Exception) when (File.Exists(file))
         {
-            using var s = File.OpenRead(file);
-            return (parse(s), false);
+            return (parse(new MemoryStream(Vault.Read(file))), false);
         }
     });
 
-    static void Save(string file, byte[] bytes)
-    {
-        try { Directory.CreateDirectory(Path.GetDirectoryName(file)!); File.WriteAllBytes(file, bytes); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-    }
+    static void Save(string file, byte[] bytes) => Vault.Write(file, bytes);
 
     /// <summary>Imagem de um item ou boss, ou null se o site não tiver uma.</summary>
     public static Task<BitmapImage?> Picture(Entry e)
@@ -75,12 +70,12 @@ static class Site
         if (!images.TryGetValue(e.Key, out var path) || !Regex.IsMatch(path, @"^[a-z0-9/_-]+\.png$", RegexOptions.IgnoreCase)) return Task.FromResult<BitmapImage?>(null);
         return Loaded.TryGetValue(path, out var t) ? t : Loaded[path] = Task.Run(async () =>
         {
-            string file = Path.Combine(Cache, "imagens", path.Replace('/', '_'));
+            string file = Vault.PathFor(Path.Combine(Cache, "imagens"), path);
             await FewAtATime.WaitAsync();
             try
             {
                 byte[] bytes;
-                if (File.Exists(file)) bytes = File.ReadAllBytes(file);
+                if (File.Exists(file)) bytes = Vault.Read(file);
                 else Save(file, bytes = await Http.GetByteArrayAsync(path));
                 var img = new BitmapImage();
                 img.BeginInit();

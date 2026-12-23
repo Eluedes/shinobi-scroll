@@ -43,6 +43,19 @@ public class CatalogTests
     }
 
     [Fact]
+    public void Monstro_mostra_o_que_dropa_e_onde_fica()
+    {
+        var larva = Data.SearchMonsters("larva")[0];
+        var s = Data.Describe(larva);
+        Assert.Equal(["O que dropa", "Onde fica"], s.Select(x => x.Title));
+        Assert.Equal(("Casulo", "20%", "cocoon"), (s[0].Lines[0].Title, s[0].Lines[0].Right, s[0].Lines[0].Item!.Id)); // o mais fácil primeiro
+        Assert.NotEmpty(s[1].Lines);
+        // Boss também aparece aqui, e a linha "Quem dropa" do item abre o monstro.
+        Assert.StartsWith("Boss · Nível 40", Data.Detail(Data.SearchMonsters("gafuki")[0]));
+        Assert.Equal("larva", Part("cocoon", "Quem dropa").Lines.Single(l => l.Title == "Larva").Item!.Id);
+    }
+
+    [Fact]
     public void Campo_com_formato_novo_nao_derruba_o_resto()
     {
         string json = """{"entries":[{"id":"a","category":"items","name":{"pt":"Pedra","en":"Stone"},"stats":{"level":[8,20]},"links":"x","recipes":null},{"id":"b","category":"bestiary","group":"bosses","name":{"en":"Rei"},"stats":{"respawnSeconds":[8,20]}}]}""";
@@ -101,7 +114,42 @@ public class CatalogTests
             Assert.All(c.Describe(i), s => Assert.All(s.Lines, l => Assert.NotEqual("", l.Title)));
             Assert.Contains(i, c.SearchItems(i.English != "" ? i.English : i.Name, 1000));
         }
+        foreach (var m in c.Monsters)
+        {
+            Assert.All(c.Describe(m), s => Assert.All(s.Lines, l => Assert.NotEqual("", l.Title)));
+            Assert.Contains(m, c.SearchMonsters(m.English != "" ? m.English : m.Name, 1000));
+        }
+        if (c != Data) Assert.Equal(190, c.Monsters.Count());
         if (c != Data) Assert.True(c.ItemCount > 2000 && c.BossCount == 82, c.ItemCount + " itens, " + c.BossCount + " bosses");
+    }
+}
+
+public class SoundTests
+{
+    static short[] Samples(string id, double volume)
+    {
+        byte[] wav = Sounds.Wav(id, volume);
+        Assert.Equal(wav.Length - 8, BitConverter.ToInt32(wav, 4));
+        Assert.Equal(wav.Length - 44, BitConverter.ToInt32(wav, 40));
+        var s = new short[(wav.Length - 44) / 2];
+        Buffer.BlockCopy(wav, 44, s, 0, wav.Length - 44);
+        return s;
+    }
+    static int Peak(short[] s) => s.Max(x => Math.Abs((int)x));
+
+    [Fact]
+    public void Cada_som_obedece_ao_volume_sem_estourar_nem_estalar()
+    {
+        foreach (string id in Sounds.All)
+        {
+            var loud = Samples(id, 100);
+            Assert.InRange(Peak(loud), 25000, 28000);
+            Assert.InRange(Peak(Samples(id, 50)), 6500, 7000);
+            Assert.Equal(0, Peak(Samples(id, 0)));
+            Assert.InRange(loud.Length / (double)Sounds.Rate, .5, 4);
+            Assert.True(Math.Abs((int)loud[0]) < 500 && Math.Abs((int)loud[loud.Length - 1]) < 500, id);
+        }
+        Assert.Equal("gong", Sounds.Known("nao-existe"));
     }
 }
 
