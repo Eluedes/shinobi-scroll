@@ -20,7 +20,7 @@ public sealed class Entry
     public (string Pt, string En, string Es) Names { get; }
     public string Name => new[] { L.T(Names.Pt, Names.En, Names.Es), Names.En, Names.Pt }.FirstOrDefault(n => n != "") ?? Id;
     /// <summary>Nome em inglês, ou vazio quando é igual ao que já aparece.</summary>
-    public string English => Names.En != Name ? Names.En : "";
+    public string English => string.Equals(Names.En, Name, StringComparison.OrdinalIgnoreCase) ? "" : Names.En;
     public string Group { get; }
     public string Rarity { get; }
     public string? FirstPlace { get; }
