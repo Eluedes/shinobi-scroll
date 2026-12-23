@@ -1,0 +1,56 @@
+# Nin Boss Timer
+
+Timer de respawn para bosses do Nin Online, feito por fãs. Quando a barra de HP do boss zera, aparece um pop-up transparente sobre o jogo com a imagem do boss, o nome e quanto falta para ele renascer.
+
+Projeto de fã, sem ligação com a equipe do Nin Online.
+
+## Antes de usar
+
+Os [termos do Nin Online](http://www.ninonline.com/tos.php) (seção 5) proíbem usar visão computacional e outras ferramentas para jogar, reagir ou tomar decisões por você, mesmo sem alterar o jogo. Este programa só observa a tela e mostra um relógio, mas os termos não dizem se isso é permitido. **Peça autorização à equipe do jogo pelo fórum oficial antes de usar na sua conta.** O risco de punição é de quem usa.
+
+## O que o programa faz e o que não faz
+
+- Copia da tela só a área que você marcou, e só quando a janela do jogo está na frente. Ao marcar, tira uma foto da janela inteira do jogo, que não é salva.
+- Lê o nome do boss com o leitor de texto do próprio Windows, no seu computador.
+- Não abre o processo do jogo, não lê a memória dele e não altera arquivos.
+- Não envia teclas nem cliques.
+- Não acessa a internet.
+- Não pede administrador e não instala nada.
+- Guarda as configurações e as imagens que você recortar em `%AppData%\NinBossTimer`. Para remover tudo, apague essa pasta e o `.exe`.
+
+As chamadas ao Windows estão todas em [`src/App/Native.cs`](src/App/Native.cs), e a leitura de texto em [`src/App/Ocr.cs`](src/App/Ocr.cs).
+
+## Como usar
+
+1. Abra o jogo em janela ou em tela cheia sem borda. Em tela cheia exclusiva, o pop-up pode não aparecer.
+2. Abra o `NinBossTimer.exe` e escolha a janela do jogo.
+3. Com um boss de vida cheia na tela, clique em **Marcar barra de HP** e arraste em volta do nome e da barra. Só precisa fazer uma vez.
+4. Jogue. Para posicionar o pop-up, marque **Mover o pop-up**. Não deixe o pop-up em cima da barra de HP.
+
+Na lista de bosses você preenche o nome em português, os minutos de respawn e recorta a imagem do boss direto do jogo. **Abrir simulação** mostra o ciclo completo sem o jogo.
+
+O Windows pode avisar que o programa é de um autor desconhecido, porque o `.exe` não tem assinatura digital paga.
+
+## Limites conhecidos
+
+- Se você se afastar com o boss quase morto (até 25% de vida, ajustável), o programa pode contar como morte. Use **Desfazer último**.
+- Os tempos já preenchidos vêm de um [tópico do fórum](https://www.ninonline.com/forum/forums/index/topic/30416-list-of-boss-and-drop-list/) escrito por jogadores e podem estar desatualizados.
+
+## Conferir o .exe
+
+Cada versão publicada é compilada pelo GitHub a partir deste código. Para conferir a origem:
+
+```
+gh attestation verify NinBossTimer.exe --repo DONO/REPOSITORIO
+```
+
+## Compilar
+
+Com o [SDK do .NET 10](https://dotnet.microsoft.com/download):
+
+```
+dotnet test tests/Tests.csproj
+dotnet publish src/App/App.csproj -c Release -o publish
+```
+
+Licença MIT.

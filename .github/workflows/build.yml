@@ -1,0 +1,46 @@
+# Compila e testa o programa em uma máquina do GitHub. O .exe das versões publicadas sai daqui,
+# e não do computador de alguém, para que qualquer pessoa possa conferir de qual código ele veio.
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write        # anexar o .exe à versão
+      id-token: write        # assinar a prova de origem
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tests/Tests.csproj
+      - run: dotnet test tests-windows/WindowsTests.csproj
+      - run: dotnet publish src/App/App.csproj -c Release -o publish
+      - shell: pwsh
+        run: |
+          $h = (Get-FileHash publish/NinBossTimer.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  NinBossTimer.exe" | Out-File publish/SHA256.txt -Encoding ascii
+          Get-Content publish/SHA256.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: NinBossTimer
+          path: |
+            publish/NinBossTimer.exe
+            publish/SHA256.txt
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/attest-build-provenance@8beda2b7ed98355c0e97c0a63bec38ae472e66c4 # v4
+        with:
+          subject-path: publish/NinBossTimer.exe
+      - if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        shell: pwsh
+        run: gh release create $env:TAG publish/NinBossTimer.exe publish/SHA256.txt --draft --title $env:TAG --generate-notes

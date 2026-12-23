@@ -1,0 +1,5 @@
+<Window x:Class="NinBossTimer.OverlayWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Nin Boss Timer pop-up" WindowStyle="None" AllowsTransparency="True" Background="Transparent" Topmost="True" ShowInTaskbar="False" ShowActivated="False"
+        ResizeMode="NoResize" SizeToContent="WidthAndHeight" FontFamily="Segoe UI" Foreground="#F3EFE6">
+  <StackPanel x:Name="Cards" MinWidth="10" MinHeight="10"/>
+</Window>
