@@ -14,11 +14,12 @@ public partial class MainWindow : Window
     readonly Settings settings = Settings.Load();
     readonly BossTimers timers;
     readonly Dictionary<string, BossRow> rows = [];
-    readonly Stack<Entry> opened = new();   // fichas abertas, para o Voltar
+    readonly Finder monsters, items;
     readonly TextBlock bossHint = new() { Margin = new(10), TextWrapping = TextWrapping.Wrap };
     Catalog? catalog;
     double fullHeight;
-    bool showingItems;
+    enum Tab { Bosses, Monsters, Items }
+    Tab showing;
     DateTime? published;   // versão dos dados do NinScroll que está na tela
 
     bool loading = true;
@@ -46,15 +47,21 @@ public partial class MainWindow : Window
         SiteButton.Click += (_, _) => Process.Start(new ProcessStartInfo("https://ninscroll.app/") { UseShellExecute = true });
         CreditsClose.Click += (_, _) => ShowCredits(false);
         CompactButton.Click += (_, _) => { settings.Compact = !settings.Compact; ShowCompact(); Save(); };
-        BossesTab.Click += (_, _) => ShowTab(items: false);
-        ItemsTab.Click += (_, _) => ShowTab(items: true);
+        BossesTab.Click += (_, _) => ShowTab(Tab.Bosses);
+        MonstersTab.Click += (_, _) => ShowTab(Tab.Monsters);
+        ItemsTab.Click += (_, _) => ShowTab(Tab.Items);
         Header.MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) { DragMove(); Save(); } };
 
-        foreach (var box in new[] { BossSearch, ItemSearch }) box.PreviewMouseLeftButtonDown += (_, _) => StartTyping(box);
+        foreach (var box in new[] { BossSearch, MonsterSearch, ItemSearch }) box.PreviewMouseLeftButtonDown += (_, _) => StartTyping(box);
         BossSearch.TextChanged += (_, _) => ListBosses();
-        ItemSearch.TextChanged += (_, _) => { opened.Clear(); ListItems(); };
         BossSearch.KeyDown += (_, e) => { if (e.Key == Key.Enter && catalog?.SearchBosses(BossSearch.Text).FirstOrDefault() is { } b) AddBoss(b); };
-        ItemSearch.KeyDown += (_, e) => { if (e.Key == Key.Enter && opened.Count == 0 && catalog?.SearchItems(ItemSearch.Text, 1).FirstOrDefault() is { } i) Open(i); };
+        monsters = new(MonsterSearch, MonsterScroll, MonsterView, (c, text) => c.SearchMonsters(text));
+        items = new(ItemSearch, ItemScroll, ItemView, (c, text) => c.SearchItems(text));
+        foreach (var f in new[] { monsters, items })
+        {
+            f.Search.TextChanged += (_, _) => { f.Opened.Clear(); Show(f); };
+            f.Search.KeyDown += (_, e) => { if (e.Key == Key.Enter && f.Opened.Count == 0 && catalog is { } c && f.Find(c, f.Search.Text).FirstOrDefault() is { } first) Open(f, first); };
+        }
 
         SourceInitialized += (_, _) =>
         {
@@ -66,7 +73,7 @@ public partial class MainWindow : Window
         Closed += (_, _) => Save();
         Loaded += async (_, _) => await LoadCatalog();
 
-        ShowTab(items: false);
+        ShowTab(Tab.Bosses);
         ShowCompact();
         ShowTexts();
         var tick = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
@@ -107,6 +114,13 @@ public partial class MainWindow : Window
         ItemSearch.Tag = L.T("Buscar item", "Search item", "Buscar objeto");
         AutomationProperties.SetName(BossSearch, (string)BossSearch.Tag);
         AutomationProperties.SetName(ItemSearch, (string)ItemSearch.Tag);
+        MonsterSearch.Tag = L.T("Buscar monstro", "Search monster", "Buscar monstruo");
+        AutomationProperties.SetName(MonsterSearch, (string)MonsterSearch.Tag);
+        MonstersTab.Content = L.T("Monstros", "Monsters", "Monstruos");
+        monsters.Hint = L.T("Digite o nome do monstro ou boss para ver o que ele dropa.", "Type a monster or boss name to see its drops.", "Escribe el nombre del monstruo o jefe para ver qué suelta.");
+        monsters.Nothing = L.T("Nenhum monstro com esse nome.", "No monster with that name.", "Ningún monstruo con ese nombre.");
+        items.Hint = L.T("Digite o nome do item, em português, inglês ou espanhol.", "Type the item name in English, Portuguese or Spanish.", "Escribe el nombre del objeto en español, inglés o portugués.");
+        items.Nothing = L.T("Nenhum item com esse nome.", "No item with that name.", "Ningún objeto con ese nombre.");
         BossesTab.Content = L.T("Bosses", "Bosses", "Jefes");
         ItemsTab.Content = L.T("Itens", "Items", "Objetos");
         BackLabel.Text = L.T("Fundo", "Opacity", "Fondo");
@@ -121,14 +135,15 @@ public partial class MainWindow : Window
             "Independent project, by fans for fans. We are not affiliated with Nin Online or NinScroll.",
             "Proyecto independiente, de fans para fans. No tenemos vínculo con Nin Online ni con NinScroll.");
         CreditsClose.Content = L.T("Voltar", "Back", "Volver");
-        LangButton.Content = L.Current.ToUpperInvariant();
+        Flag.Source = (ImageSource)FindResource("Flag-" + L.Current);
         Label(LangButton, L.T("Idioma: português. Clique para inglês.", "Language: English. Click for Spanish.", "Idioma: español. Haz clic para portugués."));
         ShowSound();
         ShowPublished(published);
         ShowHint();
         DrawBosses();
         ListBosses();
-        if (opened.Count > 0) ShowItem(opened.Peek()); else ListItems();
+        Show(monsters);
+        Show(items);
     }
     void ShowHint() => bossHint.Text =
         loading ? L.T("Carregando os bosses do NinScroll…", "Loading bosses from NinScroll…", "Cargando los jefes de NinScroll…")
@@ -136,8 +151,8 @@ public partial class MainWindow : Window
         : L.T("Não consegui baixar os dados do NinScroll. Vou tentar de novo a cada minuto.", "Could not download the NinScroll data. Trying again every minute.", "No pude descargar los datos de NinScroll. Lo intentaré cada minuto.") + "\n(" + loadError + ")";
     void ShowCredits(bool yes)
     {
-        if (!yes) { ShowTab(showingItems); return; }
-        BossesPage.Visibility = ItemsPage.Visibility = Visibility.Collapsed;
+        if (!yes) { ShowTab(showing); return; }
+        BossesPage.Visibility = MonstersPage.Visibility = ItemsPage.Visibility = Visibility.Collapsed;
         CreditsPage.Visibility = Visibility.Visible;
         Tabs.Visibility = Visibility.Collapsed;
     }
@@ -162,23 +177,23 @@ public partial class MainWindow : Window
         box.Focus();
     }
 
-    void ShowTab(bool items)
+    void ShowTab(Tab tab)
     {
-        showingItems = items;
+        showing = tab;
         CreditsPage.Visibility = Visibility.Collapsed;
         Tabs.Visibility = settings.Compact ? Visibility.Collapsed : Visibility.Visible;
-        BossesPage.Visibility = items ? Visibility.Collapsed : Visibility.Visible;
-        ItemsPage.Visibility = items ? Visibility.Visible : Visibility.Collapsed;
-        BossesTab.BorderBrush = items ? Brushes.Transparent : Paint("Hot");
-        ItemsTab.BorderBrush = items ? Paint("Hot") : Brushes.Transparent;
-        if (items && opened.Count == 0) ListItems();
+        foreach (var (t, button, page) in new (Tab, Button, UIElement)[] { (Tab.Bosses, BossesTab, BossesPage), (Tab.Monsters, MonstersTab, MonstersPage), (Tab.Items, ItemsTab, ItemsPage) })
+        {
+            page.Visibility = t == tab ? Visibility.Visible : Visibility.Collapsed;
+            button.BorderBrush = t == tab ? Paint("Hot") : Brushes.Transparent;
+        }
     }
 
     /// <summary>Compacta: some tudo menos os tempos, e a janela fica do tamanho da lista.</summary>
     void ShowCompact()
     {
         bool c = settings.Compact;
-        if (c) ShowTab(items: false);
+        if (c) ShowTab(Tab.Bosses);
         foreach (UIElement e in new UIElement[] { BossSearch, BossFound, Footer, Tabs }) e.Visibility = c ? Visibility.Collapsed : Visibility.Visible;
         CompactIcon.Data = Geometry.Parse(c ? "M0,4 H8 M4,0 V8" : "M0,4 H8");
         Label(CompactButton, c ? L.T("Mostrar tudo", "Show everything", "Mostrar todo") : L.T("Mostrar só os tempos", "Show only the timers", "Mostrar solo los tiempos"));
@@ -196,7 +211,7 @@ public partial class MainWindow : Window
         ShowPublished(at);
         ShowHint();
         DrawBosses();
-        if (first) ListBosses(); else Tell(L.T("O NinScroll publicou dados novos. Já estão valendo aqui.", "NinScroll published new data. It is already in use here.", "NinScroll publicó datos nuevos. Ya se usan aquí."));
+        if (first) { ListBosses(); Show(monsters); Show(items); } else Tell(L.T("O NinScroll publicou dados novos. Já estão valendo aqui.", "NinScroll published new data. It is already in use here.", "NinScroll publicó datos nuevos. Ya se usan aquí."));
     }
     void ShowPublished(DateTime? at)
     {
@@ -221,7 +236,8 @@ public partial class MainWindow : Window
         ShowHint();
         DrawBosses();
         ListBosses();
-        if (opened.Count == 0) ListItems();
+        Show(monsters);
+        Show(items);
     }
 
     // ---------- bosses ----------
@@ -237,7 +253,7 @@ public partial class MainWindow : Window
     void ListBosses()
     {
         BossFound.Children.Clear();
-        foreach (var b in catalog?.SearchBosses(BossSearch.Text) ?? []) BossFound.Children.Add(Row(b, catalog!.BossDetail(b), "", () => AddBoss(b)));
+        foreach (var b in catalog?.SearchBosses(BossSearch.Text) ?? []) BossFound.Children.Add(Row(b, b.Name, catalog!.BossDetail(b), "", () => AddBoss(b)));
     }
 
     /// <summary>Refaz a lista quando algo muda. O relógio, que muda sempre, é escrito por DrawClocks sem refazer nada.</summary>
@@ -289,36 +305,46 @@ public partial class MainWindow : Window
         }
     }
 
-    // ---------- itens ----------
-    void ListItems()
+    // ---------- monstros e itens ----------
+    /// <summary>Uma aba de busca. Cada uma guarda a própria pesquisa e as próprias fichas abertas.</summary>
+    sealed class Finder(TextBox search, ScrollViewer scroll, StackPanel view, Func<Catalog, string, List<Entry>> find)
     {
-        ItemView.Children.Clear();
-        ItemScroll.ScrollToTop();
-        if (catalog == null) { ItemView.Children.Add(Text(bossHint.Text, 10)); return; }
-        var found = catalog.SearchItems(ItemSearch.Text);
-        foreach (var i in found) ItemView.Children.Add(Row(i, catalog.ItemDetail(i), "", () => Open(i)));
-        if (found.Count == 0) ItemView.Children.Add(Text(Catalog.Normalize(ItemSearch.Text).Length < 2 ? L.T("Digite o nome do item, em português, inglês ou espanhol.", "Type the item name in English, Portuguese or Spanish.", "Escribe el nombre del objeto en español, inglés o portugués.") : L.T("Nenhum item com esse nome.", "No item with that name.", "Ningún objeto con ese nombre."), 10));
+        public readonly TextBox Search = search;
+        public readonly ScrollViewer Scroll = scroll;
+        public readonly StackPanel View = view;
+        public readonly Func<Catalog, string, List<Entry>> Find = find;
+        public readonly Stack<Entry> Opened = new();   // fichas abertas, para o Voltar
+        public string Hint = "", Nothing = "";
     }
 
-    void Open(Entry item) { opened.Push(item); ShowItem(item); }
-
-    void ShowItem(Entry item)
+    void Show(Finder f)
     {
-        ItemView.Children.Clear();
-        ItemScroll.ScrollToTop();
+        f.View.Children.Clear();
+        f.Scroll.ScrollToTop();
+        if (catalog == null) { f.View.Children.Add(Text(bossHint.Text, 10)); return; }
+        if (f.Opened.Count > 0) { ShowEntry(f, f.Opened.Peek()); return; }
+        var found = f.Find(catalog, f.Search.Text);
+        foreach (var e in found) f.View.Children.Add(Row(e, e.Name, catalog.Detail(e), "", () => Open(f, e)));
+        if (found.Count == 0) f.View.Children.Add(Text(Catalog.Normalize(f.Search.Text).Length < 2 ? f.Hint : f.Nothing, 10));
+    }
+
+    void Open(Finder f, Entry e) { f.Opened.Push(e); Show(f); }
+
+    void ShowEntry(Finder f, Entry entry)
+    {
         var back = new Button { Style = Look("Flat"), Content = "← " + L.T("Voltar", "Back", "Volver"), Foreground = Paint("Soft"), HorizontalAlignment = HorizontalAlignment.Left };
-        back.Click += (_, _) => { opened.Pop(); if (opened.Count > 0) ShowItem(opened.Peek()); else ListItems(); };
-        ItemView.Children.Add(back);
-        ItemView.Children.Add(new Border { Padding = new(8, 2, 8, 8), Child = Columns(Picture(item, 40), Lines(item.Name, catalog!.ItemDetail(item, level: true)), null) });
-        var sections = catalog.Describe(item);
+        back.Click += (_, _) => { f.Opened.Pop(); Show(f); };
+        f.View.Children.Add(back);
+        f.View.Children.Add(new Border { Padding = new(8, 2, 8, 8), Child = Columns(Picture(entry, 40), Lines(entry.Name, catalog!.Detail(entry, full: true)), null) });
+        var sections = catalog.Describe(entry);
         foreach (var s in sections)
         {
-            ItemView.Children.Add(new Border { Background = Paint("Band"), Padding = new(8, 4, 8, 4), Child = new TextBlock { Text = s.Title, FontWeight = FontWeights.SemiBold, Foreground = Paint("Soft") } });
+            f.View.Children.Add(new Border { Background = Paint("Band"), Padding = new(8, 4, 8, 4), Child = new TextBlock { Text = s.Title, FontWeight = FontWeights.SemiBold, Foreground = Paint("Soft") } });
             foreach (var l in s.Lines)
-                ItemView.Children.Add(l.Item is { } other ? Row(other, l.Detail, l.Right, () => Open(other))
+                f.View.Children.Add(l.Item is { } other ? Row(other, l.Title, l.Detail, l.Right, () => Open(f, other))
                     : new Border { Padding = new(8, 5, 8, 5), BorderBrush = Paint("Line"), BorderThickness = new(0, 0, 0, 1), Child = Columns(null, Lines(l.Title, l.Detail, 0), Right(l.Right)) });
         }
-        if (sections.Count == 0) ItemView.Children.Add(Text(L.T("O NinScroll ainda não informa de onde vem este item.", "NinScroll does not list where this item comes from yet.", "NinScroll todavía no indica de dónde sale este objeto."), 10));
+        if (sections.Count == 0) f.View.Children.Add(Text(L.T("O NinScroll ainda não informa de onde vem este item.", "NinScroll does not list where this item comes from yet.", "NinScroll todavía no indica de dónde sale este objeto."), 10));
     }
 
     // ---------- peças ----------
@@ -334,9 +360,9 @@ public partial class MainWindow : Window
         return p;
     }
 
-    Button Row(Entry e, string detail, string right, Action click)
+    Button Row(Entry e, string title, string detail, string right, Action click)
     {
-        var b = new Button { Style = Look("Flat"), HorizontalContentAlignment = HorizontalAlignment.Stretch, BorderBrush = Paint("Line"), BorderThickness = new(0, 0, 0, 1), Content = Columns(Picture(e, 32), Lines(e.Name, detail), Right(right)) };
+        var b = new Button { Style = Look("Flat"), HorizontalContentAlignment = HorizontalAlignment.Stretch, BorderBrush = Paint("Line"), BorderThickness = new(0, 0, 0, 1), Content = Columns(Picture(e, 32), Lines(title, detail), Right(right)) };
         AutomationProperties.SetName(b, e.Name);
         AutomationProperties.SetAutomationId(b, e.Id);
         b.Click += (_, _) => click();

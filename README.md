@@ -9,10 +9,11 @@ Os dados são do [NinScroll](https://ninscroll.app), feito por [Maiq](https://ma
 1. Abra `ShinobiScroll.exe`. Não tem instalação, e funciona no Windows 10 e 11. Ele espera o Nin Online abrir e só então mostra a janela. Se o jogo fechar, volta a esperar.
 2. Use o jogo em janela ou em tela cheia sem borda.
 3. Na aba **Bosses**, digite o nome para adicionar. Quando o boss morrer, clique em **Matei** ou aperte **Ctrl+Shift+1** para marcar o último boss.
-4. Na aba **Itens**, digite o nome em português, inglês ou espanhol para ver drop, chance, mapa, craft e lojas.
+4. Na aba **Monstros**, digite o nome de um monstro ou boss para ver o que ele dropa, a chance e o mapa.
+5. Na aba **Itens**, digite o nome em português, inglês ou espanhol para ver drop, chance, mapa, craft e lojas.
 5. A barra **Fundo** muda a transparência. O botão **–** deixa só os tempos na tela.
 
-O botão **NinScroll** abre o site no navegador. O botão **PT**, **EN** ou **ES** mostra o idioma atual, e cada clique passa para o próximo. Na primeira vez, o programa usa o idioma do Windows.
+O botão **NinScroll** abre o site no navegador. A **bandeira** mostra o idioma atual (português, inglês ou espanhol), e cada clique passa para o próximo. Na primeira vez, o programa usa o idioma do Windows.
 
 ## De onde vêm os dados
 

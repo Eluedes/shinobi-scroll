@@ -105,6 +105,10 @@ Confere ((Tempo 'kiritomo') -eq 'Nasceu') 'Kiritomo nasceu depois de 15 s'
 foreach ($k in 0x11, 0x10, 0x31) { [U]::keybd_event($k, 0, 0, 0) }; foreach ($k in 0x31, 0x10, 0x11) { [U]::keybd_event($k, 0, 2, 0) }; Start-Sleep 1
 Confere ((Tempo 'kiritomo') -match '^0:1\d$') "Ctrl+Shift+1 marca o ultimo boss: $(Tempo 'kiritomo')"
 
+Clica 'MonstersTab'; Clica 'MonsterSearch'
+[System.Windows.Forms.SendKeys]::SendWait('larva'); Start-Sleep 1
+Clica 'larva'; [void](Acha $PorId 'cocoon'); Foto '3-monstro'; Clica 'cocoon'; [void](Acha $PorId 'larva')
+Confere $true 'monstro mostra o drop, e o drop abre o item'
 Clica 'ItemsTab'; Clica 'ItemSearch'
 [System.Windows.Forms.SendKeys]::SendWait('blood katana'); Start-Sleep 1
 Clica 'blood-katana'; Start-Sleep 2
