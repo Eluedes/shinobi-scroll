@@ -48,7 +48,7 @@ O Windows pode avisar que o programa é de um autor desconhecido, porque o `.exe
 Cada versão publicada é compilada pelo GitHub a partir deste código. Para conferir a origem:
 
 ```
-gh attestation verify NinBossTimer.exe --repo DONO/REPOSITORIO
+gh attestation verify NinBossTimer.exe --repo Eluedes/nin-boss-timer
 ```
 
 ## Compilar
