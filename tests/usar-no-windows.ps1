@@ -148,8 +148,9 @@ function Inicio($arq) { $f = [IO.File]::OpenRead($arq); $b = New-Object byte[] 4
 $abertas = $arquivos | Where-Object { $_.Extension -in '.png', '.jpg', '.jpeg', '.gif' -or ((Inicio $_.FullName)[0] -eq 0x89 -and (Inicio $_.FullName)[1] -eq 0x50) }
 Confere (-not $abertas) "cache sem imagens abertas (achei: $($abertas.Name -join ', '))"
 $imgs = $arquivos | Where-Object { $_.FullName -like '*\imagens\*' }
-Confere ($imgs.Count -gt 0) "o programa baixou e guardou imagens em cache ($($imgs.Count))"
-Confere (($imgs | Where-Object { $_.Extension -ne '.dat' }).Count -eq 0) 'as imagens em cache tem nome embaralhado .dat'
+# O site as vezes recusa as maquinas do GitHub, entao pode nao haver imagens; se houver, tem que ser .dat cifrado.
+Write-Host "imagens em cache: $($imgs.Count)"
+Confere (($imgs | Where-Object { $_.Extension -ne '.dat' }).Count -eq 0) 'as imagens em cache (se houver) tem nome .dat embaralhado'
 if ($d -match '^Dados d') {
   $cat = Join-Path $cache 'catalogo.json'
   Confere ((Inicio $cat)[0] -ne 0x7B) 'o catalogo baixado fica cifrado, nao comeca com {'

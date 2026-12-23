@@ -47,3 +47,8 @@ A moldura, os botões e os ícones são desenhados no próprio código, no estil
 
 `dotnet publish src/ShinobiScroll/ShinobiScroll.csproj -c Release -o publish`
 
+## Licença e créditos
+
+O código é de Eluedes (Rafael Guedes do Lago) e Taku, sob a **PolyForm Noncommercial License 1.0.0** (ver [LICENSE](LICENSE)): livre para uso não comercial, mantendo os créditos, e sem uso para ganhar dinheiro. Não é "código aberto" no sentido estrito (que permitiria uso comercial), e sim **código disponível** para fins não comerciais.
+
+Os dados, nomes e imagens de bosses, monstros e itens são do Nin Online e do [NinScroll](https://ninscroll.app). O Shinobi Scroll não tem vínculo com eles; é um projeto de fã para fã.
