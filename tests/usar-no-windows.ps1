@@ -54,6 +54,11 @@ function Clica($id) {
   [void][U]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)); Start-Sleep -Milliseconds 150
   [U]::mouse_event(2, 0, 0, 0, 0); [U]::mouse_event(4, 0, 0, 0, 0); Start-Sleep -Milliseconds 500
 }
+# Rola a aba de configuracao (que pode nao caber numa janela baixa) para o elemento aparecer e poder ser clicado.
+function Rolar($id, $pct) {
+  $e = Acha $PorId $id
+  try { $e.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern).SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, $pct); Start-Sleep -Milliseconds 400 } catch { }
+}
 # A janela visivel do programa que tem o elemento pedido.
 function Janela($id) {
   $dono = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ProcessIdProperty), $app.Id
@@ -110,7 +115,7 @@ Clica 'CreditsClose'; [void](Acha $PorId 'BossesTab'); Foto '1-barra'
 Clica 'ConfigButton'; [void](Acha $PorId 'idioma-pt')
 Clica 'idioma-es'; Confere ((Acha $PorId 'ConfigClose').Current.Name -eq 'Volver') 'troca para espanhol'
 Clica 'idioma-pt'; Confere ((Acha $PorId 'ConfigClose').Current.Name -eq 'Voltar') 'troca para portugues'; Foto '1-config'
-Clica 'ConfigClose'; [void](Acha $PorId 'BossSearch')
+Clica 'ConfigButton'; [void](Acha $PorId 'BossSearch')
 Clica 'BossSearch'
 Confere ((Frente) -eq $app.Id) 'clicar na pesquisa liga o teclado'
 [System.Windows.Forms.SendKeys]::SendWait('gafuki'); Start-Sleep 1; Foto '1-busca'
@@ -138,14 +143,15 @@ Clica 'ItemsTab'; Clica 'ItemSearch'
 Clica 'blood-katana'; Start-Sleep 2
 [void](Acha $PorId 'wooden-katana'); Foto '3-item'
 # Aba de configuracao: som, volume, aviso por voz e atalho.
-Clica 'ConfigButton'; [void](Acha $PorId 'SoundSwitch'); Foto '4-config'
+Clica 'ConfigButton'; [void](Acha $PorId 'SoundSwitch'); Rolar 'ConfigPage' 0; Foto '4-config'
 Clica 'SoundSwitch'; Confere ((Acha $PorId 'SoundState').Current.Name -match 'deslig') 'desliga o som'
 Clica 'som-taiko'; Confere ((Acha $PorId 'SoundState').Current.Name -notmatch 'deslig') 'escolher um som liga de novo'
 $antes = (Acha $PorId 'VolumeText').Current.Name; Clica 'VolumeSlider'; $depois = (Acha $PorId 'VolumeText').Current.Name
 Confere ($antes -eq '70%' -and $depois -ne $antes) "o volume muda: $antes para $depois"; Foto '4-som'
 Clica 'VoiceSwitch'; Confere ((Acha $PorId 'VoiceSwitch').Current.Name -eq 'Ligar') 'desliga o aviso por voz'
 Clica 'VoiceSwitch'; Confere ((Acha $PorId 'VoiceSwitch').Current.Name -eq 'Desligar') 'liga o aviso por voz'
-# Atalho: comeca em Ctrl+Shift+1; muda para uma tecla so (com aviso) e volta ao padrao.
+# Atalho: comeca em Ctrl+Shift+1; muda para uma tecla so (com aviso) e volta ao padrao. Rola ate o fim porque numa janela baixa a secao do atalho fica abaixo da dobra.
+Rolar 'ConfigPage' 100
 Confere ((Acha $PorId 'HotkeyText').Current.Name -eq 'Ctrl + Shift + 1') "atalho padrao: $((Acha $PorId 'HotkeyText').Current.Name)"
 Clica 'HotkeyButton'; Start-Sleep 1; [U]::keybd_event(0x4B, 0, 0, 0); [U]::keybd_event(0x4B, 0, 2, 0); Start-Sleep 1
 Confere ((Acha $PorId 'HotkeyText').Current.Name -eq 'K') "o atalho vira uma tecla so: $((Acha $PorId 'HotkeyText').Current.Name)"
@@ -153,7 +159,7 @@ Confere ((Acha $PorId 'HotkeyWarn').Current.Name -match 'tecla sozinha') 'avisa 
 Clica 'HotkeyButton'; Start-Sleep 1
 foreach ($k in 0x11, 0x10, 0x31) { [U]::keybd_event($k, 0, 0, 0) }; foreach ($k in 0x31, 0x10, 0x11) { [U]::keybd_event($k, 0, 2, 0) }; Start-Sleep 1
 Confere ((Acha $PorId 'HotkeyText').Current.Name -eq 'Ctrl + Shift + 1') "volta ao atalho padrao: $((Acha $PorId 'HotkeyText').Current.Name)"
-Clica 'ConfigClose'; [void](Acha $PorId 'wooden-katana')
+Clica 'ConfigButton'; [void](Acha $PorId 'wooden-katana')
 $salvo = Get-Content (Join-Path $env:APPDATA 'ShinobiScroll/config.json') -Raw
 Confere ($salvo -match '"Chime":"taiko"' -and $salvo -notmatch '"Volume":70[,}]') 'guarda o som e o volume'
 Clica 'CreditsButton'; [void](Acha $PorId 'CreditsAuthor'); $d = (Acha $PorId 'DataDate').Current.Name; Confere ($d -match '^Dados d') "dados: $d"; Foto '5-creditos'; Clica 'CreditsClose'; [void](Acha $PorId 'wooden-katana')
