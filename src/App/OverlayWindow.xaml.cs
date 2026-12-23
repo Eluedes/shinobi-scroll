@@ -39,7 +39,7 @@ public partial class OverlayWindow : Window
         {
             var left = t.Left(now);
             string label = left is null ? "Morto há (sem tempo de respawn)" : left <= TimeSpan.Zero ? "Já pode ter renascido" : "Renasce em";
-            double progress = left is { } l && t.Minutes is > 0 and { } m ? 1 - Math.Clamp(l.TotalMinutes / m, 0, 1) : 0;
+            double progress = left is { } l && t.Minutes is > 0 and { } m ? 1 - Math.Max(0, Math.Min(1, l.TotalMinutes / m)) : 0;
             Cards.Children.Add(Card(t.Boss, Clock(left is null ? now - t.DiedAt : left.Value), label, progress, left <= TimeSpan.Zero));
         }
         if (timers.Count > 0 && IsLoaded) Native.KeepOnTop(this);
@@ -65,7 +65,7 @@ public partial class OverlayWindow : Window
 
         UIElement face = Portrait(name) is { } img
             ? new Image { Source = img, Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
-            : new TextBlock { Text = name[..1].ToUpper(), FontSize = 30, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            : new TextBlock { Text = name.Substring(0, 1).ToUpper(), FontSize = 30, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         var frame = new Border { Width = 64, Height = 64, Background = new SolidColorBrush(Color.FromArgb(90, 226, 85, 61)), ClipToBounds = true, Child = face, Margin = new(0, 0, 12, 0) };
 
         var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Width = 190 };

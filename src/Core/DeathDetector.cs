@@ -20,10 +20,10 @@ public sealed class DeathDetector
 
     public double KillThreshold { get; set; } = 0.25;
     public bool InFight => start is not null;
-    public string? Boss => votes.Count == 0 ? null : votes.MaxBy(v => v.Value).Key;
+    public string? Boss => votes.Count == 0 ? null : votes.OrderByDescending(v => v.Value).First().Key;
 
     /// <summary>O nome é lido várias vezes na luta. Vale o mais votado, para um erro de leitura não decidir.</summary>
-    public void SawName(string name) { if (InFight) votes[name] = votes.GetValueOrDefault(name) + 1; }
+    public void SawName(string name) { if (InFight) votes[name] = votes.TryGetValue(name, out int n) ? n + 1 : 1; }
 
     public FightEvent? Feed(DateTime now, double fill)
     {

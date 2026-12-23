@@ -12,7 +12,7 @@ public sealed class Boss
     public double? Minutes { get; set; }
 
     public IEnumerable<string> AllNames() =>
-        OtherNames.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Prepend(Name);
+        OtherNames.Split(';').Select(n => n.Trim()).Where(n => n != "").Prepend(Name);
 }
 
 public sealed class RespawnTimer
@@ -32,13 +32,13 @@ public static class NameMatcher
     {
         Boss? best = null;
         double bestScore = 0;
-        var words = text.Split([' ', '\n', '\r', '\t'], StringSplitOptions.RemoveEmptyEntries).Select(Normalize).Where(w => w != "").ToArray();
+        var words = text.Split(' ', '\n', '\r', '\t').Select(Normalize).Where(w => w != "").ToArray();
         foreach (var boss in bosses)
             foreach (var alias in boss.AllNames())
             {
                 string a = Normalize(alias);
                 if (a.Length < 3) continue;
-                int n = alias.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+                int n = alias.Split(' ').Count(w => w != "");
                 for (int size = Math.Max(1, n - 1); size <= n + 1; size++)
                     for (int i = 0; i + size <= words.Length; i++)
                     {
@@ -54,8 +54,8 @@ public static class NameMatcher
     public static string? Guess(string text)
     {
         var line = text.Split('\n').Select(l => new string(l.Where(c => char.IsLetter(c) || c is ' ' or '\'' or '-').ToArray()).Trim())
-            .Select(l => string.Join(' ', l.Split(' ').Where(w => w.Length > 1 && !w.Equals("HP", StringComparison.OrdinalIgnoreCase))))
-            .MaxBy(l => l.Length);
+            .Select(l => string.Join(" ", l.Split(' ').Where(w => w.Length > 1 && !w.Equals("HP", StringComparison.OrdinalIgnoreCase))))
+            .OrderByDescending(l => l.Length).FirstOrDefault();
         return line is { Length: >= 3 and <= 40 } ? line : null;
     }
 

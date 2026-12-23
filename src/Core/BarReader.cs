@@ -11,7 +11,10 @@ public sealed record Pixels(byte[] Data, int Width, int Height)
 }
 
 /// <summary>Onde está a barra dentro da área marcada (frações de 0 a 1) e qual é a cor dela.</summary>
-public sealed record BarSpec(double X, double Y, double W, double H, int R, int G, int B);
+public sealed record BarSpec(double X, double Y, double W, double H, int R, int G, int B)
+{
+    public BarSpec() : this(0, 0, 0, 0, 0, 0, 0) { } // para ler do arquivo de configuração
+}
 
 public static class BarReader
 {

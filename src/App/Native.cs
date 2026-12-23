@@ -8,7 +8,7 @@ using NinBossTimer.Core;
 
 namespace NinBossTimer;
 
-public sealed record GameWindow(nint Handle, string Title) { public override string ToString() => Title; }
+public sealed record GameWindow(nint Handle, string Title, string Class) { public override string ToString() => Title; }
 
 /// <summary>
 /// Todas as chamadas ao Windows ficam aqui. O programa só lista janelas e copia pixels da tela.
@@ -25,6 +25,7 @@ static class Native
     [DllImport("user32")] static extern bool IsWindow(nint h);
     [DllImport("user32")] static extern bool IsIconic(nint h);
     [DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetWindowText(nint h, StringBuilder s, int n);
+    [DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetClassName(nint h, StringBuilder s, int n);
     [DllImport("user32")] static extern bool GetClientRect(nint h, out Rect r);
     [DllImport("user32")] static extern bool ClientToScreen(nint h, ref Point2 p);
     [DllImport("user32")] static extern nint GetForegroundWindow();
@@ -47,11 +48,25 @@ static class Native
         EnumWindows((h, _) =>
         {
             var sb = new StringBuilder(256);
-            if (IsWindowVisible(h) && GetWindowText(h, sb, 256) > 0 && !sb.ToString().StartsWith("Nin Boss Timer")) list.Add(new(h, sb.ToString()));
+            if (IsWindowVisible(h) && GetWindowText(h, sb, 256) > 0 && !sb.ToString().StartsWith("Nin Boss Timer"))
+            {
+                var cls = new StringBuilder(256);
+                GetClassName(h, cls, 256);
+                list.Add(new(h, sb.ToString(), cls.ToString()));
+            }
             return true;
         }, 0);
         return list;
     }
+
+    /// <summary>
+    /// Acha o jogo pelo título da janela. Navegadores, Discord e pastas abertas também podem ter "Nin Online" no título e ficam de fora.
+    /// </summary>
+    public static GameWindow? FindGame(IEnumerable<GameWindow> windows, string chosenTitle) =>
+        windows.FirstOrDefault(w => chosenTitle != "" && w.Title == chosenTitle)
+        ?? windows.Where(w => !(w.Class.StartsWith("Chrome_WidgetWin") || w.Class is "MozillaWindowClass" or "CabinetWClass" or "ConsoleWindowClass" or "CASCADIA_HOSTING_WINDOW_CLASS" or "Notepad"))
+            .Where(w => NameMatcher.Normalize(w.Title).StartsWith(NameMatcher.Normalize("Nin Online")))
+            .OrderBy(w => w.Title.Length).FirstOrDefault();
 
     public static bool Exists(nint h) => IsWindow(h);
     public static bool InFront(nint h) => GetForegroundWindow() == h && !IsIconic(h);
@@ -72,7 +87,7 @@ static class Native
         {
             if (!BitBlt(dc, 0, 0, a.Width, a.Height, screen, a.X, a.Y, 0x00CC0020)) return null;
             SelectObject(dc, old);
-            var src = Imaging.CreateBitmapSourceFromHBitmap(bmp, 0, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+            var src = Imaging.CreateBitmapSourceFromHBitmap(bmp, IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
             var fixedAlpha = new FormatConvertedBitmap(src, PixelFormats.Bgr32, null, 0);
             fixedAlpha.Freeze();
             return fixedAlpha;

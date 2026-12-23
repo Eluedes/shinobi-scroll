@@ -29,12 +29,12 @@ sealed class DemoWindow : Window
         Content = new Viewbox { Stretch = Stretch.Fill, Child = c };
         timer.Tick += (_, _) =>
         {
-            double left = 1 - (DateTime.Now - start).TotalSeconds / 8;
+            double left = 1 - (DateTime.UtcNow - start).TotalSeconds / 8;
             hp.Width = Math.Max(0, 540 * left);
             if (left <= 0) { bar.Visibility = Visibility.Hidden; timer.Stop(); }
         };
         Closed += (_, _) => timer.Stop();
     }
 
-    public void Fight() { start = DateTime.Now; timer.Start(); }
+    public void Fight() { start = DateTime.UtcNow; timer.Start(); }
 }

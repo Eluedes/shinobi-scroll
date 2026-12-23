@@ -10,12 +10,13 @@ Os [termos do Nin Online](http://www.ninonline.com/tos.php) (seção 5) proíbem
 
 ## O que o programa faz e o que não faz
 
+- Lista os títulos das janelas abertas para achar o jogo.
 - Copia da tela só a área que você marcou, e só quando a janela do jogo está na frente. Ao marcar, tira uma foto da janela inteira do jogo, que não é salva.
 - Lê o nome do boss com o leitor de texto do próprio Windows, no seu computador.
 - Não abre o processo do jogo, não lê a memória dele e não altera arquivos.
 - Não envia teclas nem cliques.
 - Não acessa a internet.
-- Não pede administrador e não instala nada.
+- Não pede administrador e não instala nada. Usa o .NET Framework 4.8, que já vem no Windows 10 (a partir da versão 1903) e no Windows 11.
 - Guarda as configurações e as imagens que você recortar em `%AppData%\NinBossTimer`. Para remover tudo, apague essa pasta e o `.exe`.
 
 As chamadas ao Windows estão todas em [`src/App/Native.cs`](src/App/Native.cs), e a leitura de texto em [`src/App/Ocr.cs`](src/App/Ocr.cs).
@@ -23,7 +24,7 @@ As chamadas ao Windows estão todas em [`src/App/Native.cs`](src/App/Native.cs),
 ## Como usar
 
 1. Abra o jogo em janela ou em tela cheia sem borda. Em tela cheia exclusiva, o pop-up pode não aparecer.
-2. Abra o `NinBossTimer.exe` e escolha a janela do jogo.
+2. Abra o `NinBossTimer.exe`. Ele reconhece a janela do Nin Online sozinho, pelo título. Se não reconhecer, use **Escolher a janela à mão**.
 3. Com um boss de vida cheia na tela, clique em **Marcar barra de HP** e arraste em volta do nome e da barra. Só precisa fazer uma vez.
 4. Jogue. Para posicionar o pop-up, marque **Mover o pop-up**. Não deixe o pop-up em cima da barra de HP.
 

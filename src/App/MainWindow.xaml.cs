@@ -20,8 +20,8 @@ public partial class MainWindow : Window
     readonly OverlayWindow overlay;
     readonly DispatcherTimer loop = new() { Interval = TimeSpan.FromMilliseconds(150) };
     readonly bool ready;
-    DateTime nextRead, nextDraw;
-    bool reading;
+    DateTime nextRead, nextDraw, nextSearch;
+    bool reading, filling;
     int fight;
     DemoWindow? demo;
 
@@ -62,15 +62,27 @@ public partial class MainWindow : Window
     {
         var old = (Games.SelectedItem as GameWindow)?.Handle;
         var list = Native.Windows();
+        filling = true;
         Games.ItemsSource = list;
-        Games.SelectedItem = list.FirstOrDefault(w => w.Handle == old) ?? list.FirstOrDefault(w => w.Title.Contains("Nin Online", StringComparison.OrdinalIgnoreCase));
+        Games.SelectedItem = list.FirstOrDefault(w => w.Handle == old) ?? Native.FindGame(list, settings.GameTitle);
+        filling = false;
+        ShowGame();
+    }
+
+    void ShowGame() => GameState.Text = Games.SelectedItem is GameWindow g ? $"Jogo encontrado: {g.Title}" : "Procurando o Nin Online. Abra o jogo e ele será reconhecido.";
+
+    void Games_Changed(object s, SelectionChangedEventArgs e)
+    {
+        if (filling || !ready) return;
+        if (Games.SelectedItem is GameWindow g && demo is null) { settings.GameTitle = g.Title; Save(); }
+        ShowGame();
     }
 
     void Refresh_Click(object s, RoutedEventArgs e) => RefreshGames();
 
     async Task<(BitmapSource Shot, Area Area)?> Snip(string hint)
     {
-        if (Games.SelectedItem is not GameWindow g || Native.ClientArea(g.Handle) is not { } rect) { Say("Escolha a janela do jogo na lista."); return null; }
+        if (Games.SelectedItem is not GameWindow g || Native.ClientArea(g.Handle) is not { } rect) { Say("Abra o Nin Online primeiro."); return null; }
         WindowState = WindowState.Minimized;
         overlay.Hide();
         Native.BringToFront(g.Handle);
@@ -88,10 +100,12 @@ public partial class MainWindow : Window
         return result;
     }
 
+    static int Clamp(int v, int min, int max) => Math.Max(min, Math.Min(max, v));
+
     static Int32Rect Pixel(Area a, int w, int h)
     {
-        int x = Math.Clamp((int)(a.X * w), 0, w - 1), y = Math.Clamp((int)(a.Y * h), 0, h - 1);
-        return new(x, y, Math.Clamp((int)(a.W * w), 1, w - x), Math.Clamp((int)(a.H * h), 1, h - y));
+        int x = Clamp((int)(a.X * w), 0, w - 1), y = Clamp((int)(a.Y * h), 0, h - 1);
+        return new(x, y, Clamp((int)(a.W * w), 1, w - x), Clamp((int)(a.H * h), 1, h - y));
     }
 
     static BitmapSource Crop(BitmapSource b, Area a) { var c = new CroppedBitmap(b, Pixel(a, b.PixelWidth, b.PixelHeight)); c.Freeze(); return c; }
@@ -115,10 +129,11 @@ public partial class MainWindow : Window
 
     void Tick()
     {
-        var now = DateTime.Now;
+        var now = DateTime.UtcNow;
+        if (Games.SelectedItem is null && now >= nextSearch) { nextSearch = now.AddSeconds(2); if (!Games.IsDropDownOpen) RefreshGames(); }
         if (settings.Region is { } area && settings.Bar is { } bar && Games.SelectedItem is GameWindow g)
         {
-            if (!Native.Exists(g.Handle)) { Games.SelectedItem = null; detector.Reset(); Say("A janela do jogo foi fechada."); }
+            if (!Native.Exists(g.Handle)) { filling = true; Games.SelectedItem = null; filling = false; ShowGame(); detector.Reset(); Say("O jogo foi fechado."); }
             else if (!Native.InFront(g.Handle)) detector.Pause(); // outra janela está na frente: não dá para saber o que houve
             else if (Native.ClientArea(g.Handle) is { } c)
             {
@@ -175,7 +190,7 @@ public partial class MainWindow : Window
         Say(name == Unnamed ? "Boss derrotado, mas não li o nome. Escolha qual usar nesse caso, em Timers."
             : boss.Minutes is null ? $"{name} derrotado. Preencha os minutos de respawn na lista." : $"{name} derrotado. Respawn iniciado.");
         Save();
-        DrawTimers(DateTime.Now);
+        DrawTimers(DateTime.UtcNow);
     }
 
     void DrawTimers(DateTime now)
@@ -188,20 +203,20 @@ public partial class MainWindow : Window
         }
         var order = settings.Timers.OrderBy(t => t.Left(now) ?? TimeSpan.MaxValue).ToList();
         overlay.Show(order, now);
-        TimerList.Text = order.Count == 0 ? "Nenhum timer rodando." : string.Join('\n', order.Select(t => $"{t.Boss}: {OverlayWindow.Describe(t, now)}"));
+        TimerList.Text = order.Count == 0 ? "Nenhum timer rodando." : string.Join("\n", order.Select(t => $"{t.Boss}: {OverlayWindow.Describe(t, now)}"));
         UndoButton.IsEnabled = order.Count > 0;
     }
 
     void Kill_Click(object s, RoutedEventArgs e)
     {
-        if (Fallback.SelectedValue is string { Length: > 0 } n) AddTimer(n, DateTime.Now); else Say("Escolha o boss logo abaixo do botão.");
+        if (Fallback.SelectedValue is string { Length: > 0 } n) AddTimer(n, DateTime.UtcNow); else Say("Escolha o boss logo abaixo do botão.");
     }
 
     void Undo_Click(object s, RoutedEventArgs e)
     {
         if (settings.Timers.Count > 0) settings.Timers.RemoveAt(settings.Timers.Count - 1);
         Save();
-        DrawTimers(DateTime.Now);
+        DrawTimers(DateTime.UtcNow);
     }
 
     // ---- lista e ajustes ----
