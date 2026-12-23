@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="ouro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset=".45" stop-color="#d9a336"/><stop offset="1" stop-color="#7d4f12"/></linearGradient>
+    <linearGradient id="claro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#b9bec6"/></linearGradient>
+    <linearGradient id="escuro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9198a3"/><stop offset="1" stop-color="#555b66"/></linearGradient>
+    <radialGradient id="fundo" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#34343a"/><stop offset="1" stop-color="#0c0c0e"/></radialGradient>
+  </defs>
+  <!-- Mostrador de relógio: aro dourado com o tempo que falta -->
+  <circle cx="128" cy="128" r="122" fill="#08080a"/>
+  <circle cx="128" cy="128" r="108" fill="url(#fundo)" stroke="#4a3a1c" stroke-width="16"/>
+  <path d="M128 20 A108 108 0 1 1 20 128" fill="none" stroke="url(#ouro)" stroke-width="16" stroke-linecap="round"/>
+  <!-- Shuriken de quatro pontas, meia lâmina clara e meia escura -->
+  <g transform="rotate(14 128 128)" stroke="#08080a" stroke-width="5" stroke-linejoin="round">
+    <g id="p"><path d="M128 34 L128 128 L104 104 Z" fill="url(#claro)"/><path d="M128 34 L152 104 L128 128 Z" fill="url(#escuro)"/></g>
+    <use href="#p" transform="rotate(90 128 128)"/><use href="#p" transform="rotate(180 128 128)"/><use href="#p" transform="rotate(270 128 128)"/>
+    <circle cx="128" cy="128" r="17" fill="#0c0c0e" stroke="url(#ouro)" stroke-width="7"/>
+  </g>
+</svg>
