@@ -63,8 +63,6 @@
           <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="White"/></Trigger>
         </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
     </Style>
-    <!-- Opção não escolhida, ao lado de uma escolhida que usa o estilo Main. -->
-    <Style x:Key="Choice" TargetType="Button" BasedOn="{StaticResource Flat}"><Setter Property="Background" Value="{StaticResource Slot}"/><Setter Property="BorderBrush" Value="#8A9088"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="4,6"/></Style>
     <!-- Quadradinho verde da barra de título. O desenho vem no Tag. -->
     <Style x:Key="Square" TargetType="Button" BasedOn="{StaticResource Main}"><Setter Property="Width" Value="22"/><Setter Property="Height" Value="22"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="4,0,0,0"/></Style>
     <Style x:Key="Stroke" TargetType="Path"><Setter Property="Stroke" Value="White"/><Setter Property="StrokeThickness" Value="2"/><Setter Property="StrokeStartLineCap" Value="Round"/><Setter Property="StrokeEndLineCap" Value="Round"/><Setter Property="StrokeLineJoin" Value="Round"/></Style>

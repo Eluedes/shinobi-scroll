@@ -9,7 +9,7 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>ShinobiScroll</RootNamespace>
     <AssemblyName>ShinobiScroll</AssemblyName>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>

@@ -12,7 +12,7 @@ Os dados são do [NinScroll](https://ninscroll.app), feito por [Maiq](https://ma
 4. Na aba **Itens**, digite o nome em português, inglês ou espanhol para ver drop, chance, mapa, craft e lojas.
 5. A barra **Fundo** muda a transparência. O botão **–** deixa só os tempos na tela.
 
-O botão **NinScroll** abre o site no navegador. O botão **Créditos** também tem a troca de idioma: português, inglês ou espanhol. Na primeira vez, o programa usa o idioma do Windows.
+O botão **NinScroll** abre o site no navegador. O botão **PT**, **EN** ou **ES** mostra o idioma atual, e cada clique passa para o próximo. Na primeira vez, o programa usa o idioma do Windows.
 
 ## De onde vêm os dados
 

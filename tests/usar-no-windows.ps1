@@ -84,9 +84,9 @@ Write-Host "ok: catalogo pronto em $([int]((Get-Date) - $t).TotalSeconds) s"
 Clica 'CreditsButton'; Foto '1-credits-en'
 Confere ((Acha $PorId 'Disclaimer').Current.Name -match 'not affiliated') 'creditos em ingles'
 Confere (-not $janela.FindFirst('Descendants', (New-Object System.Windows.Automation.PropertyCondition $PorId, 'BossesTab'))) 'creditos sem as abas'
-Clica 'LangEs'; Confere ((Acha $PorId 'CreditsClose').Current.Name -eq 'Volver') 'troca para espanhol'
-Clica 'LangPt'; Confere ((Acha $PorId 'CreditsClose').Current.Name -eq 'Voltar') 'troca para portugues'
-Clica 'CreditsClose'; [void](Acha $PorId 'BossesTab')
+Clica 'LangButton'; Confere ((Acha $PorId 'CreditsClose').Current.Name -eq 'Volver') 'troca para espanhol'
+Clica 'LangButton'; Confere ((Acha $PorId 'CreditsClose').Current.Name -eq 'Voltar') 'troca para portugues'
+Clica 'CreditsClose'; [void](Acha $PorId 'BossesTab'); Foto '1-barra-pt'
 Clica 'BossSearch'
 Confere ((Frente) -eq $app.Id) 'clicar na pesquisa liga o teclado'
 [System.Windows.Forms.SendKeys]::SendWait('gafuki'); Start-Sleep 1; Foto '1-busca'

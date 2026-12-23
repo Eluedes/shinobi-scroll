@@ -40,8 +40,7 @@ public partial class MainWindow : Window
         PaintBack();
         SoundBox.IsChecked = settings.Sound;
         SoundBox.Click += (_, _) => { settings.Sound = SoundBox.IsChecked == true; ShowSound(); Save(); };
-        foreach (var (button, language) in new[] { (LangPt, "pt"), (LangEn, "en"), (LangEs, "es") })
-            button.Click += (_, _) => { settings.Language = language; L.Use(language); ShowTexts(); Save(); };
+        LangButton.Click += (_, _) => { settings.Language = L.Next; L.Use(L.Next); ShowTexts(); Save(); };
         CloseButton.Click += (_, _) => Close();
         CreditsButton.Click += (_, _) => ShowCredits(CreditsPage.Visibility != Visibility.Visible);
         SiteButton.Click += (_, _) => Process.Start(new ProcessStartInfo("https://ninscroll.app/") { UseShellExecute = true });
@@ -118,12 +117,12 @@ public partial class MainWindow : Window
         Label(CompactButton, settings.Compact ? L.T("Mostrar tudo", "Show everything", "Mostrar todo") : L.T("Mostrar só os tempos", "Show only the timers", "Mostrar solo los tiempos"));
         AuthorLabel.Text = L.T("Criador", "Creator", "Creador");
         SourceLabel.Text = L.T("Fontes", "Sources", "Fuentes");
-        LanguageLabel.Text = L.T("Idioma", "Language", "Idioma");
         Disclaimer.Text = L.T("Projeto independente, de fã para fã. Não temos vínculo com o Nin Online nem com o NinScroll.",
             "Independent project, by fans for fans. We are not affiliated with Nin Online or NinScroll.",
             "Proyecto independiente, de fans para fans. No tenemos vínculo con Nin Online ni con NinScroll.");
         CreditsClose.Content = L.T("Voltar", "Back", "Volver");
-        foreach (var (button, language) in new[] { (LangPt, "pt"), (LangEn, "en"), (LangEs, "es") }) button.Style = Look(L.Current == language ? "Main" : "Choice");
+        LangButton.Content = L.Current.ToUpperInvariant();
+        Label(LangButton, L.T("Idioma: português. Clique para inglês.", "Language: English. Click for Spanish.", "Idioma: español. Haz clic para portugués."));
         ShowSound();
         ShowPublished(published);
         ShowHint();

@@ -24,10 +24,11 @@
           <Button x:Name="ItemsTab" Style="{StaticResource Flat}" Padding="8,6" BorderThickness="0,0,0,3" FontWeight="SemiBold"/>
         </UniformGrid>
         <DockPanel x:Name="Footer" DockPanel.Dock="Bottom" Background="{StaticResource Band}">
-          <Button x:Name="CreditsButton" DockPanel.Dock="Right" Style="{StaticResource Main}" FontSize="12" Padding="8,3" Margin="6,6,18,6"/>
-          <CheckBox x:Name="SoundBox" DockPanel.Dock="Right" Style="{StaticResource Speaker}" VerticalAlignment="Center" Margin="6,0,0,0"/>
-          <TextBlock x:Name="BackLabel" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="8,0,6,0"/>
-          <Button x:Name="SiteButton" DockPanel.Dock="Right" Style="{StaticResource Main}" Content="NinScroll" FontSize="12" Padding="8,3" Margin="6,6,0,6"/>
+          <Button x:Name="CreditsButton" DockPanel.Dock="Right" Style="{StaticResource Main}" FontSize="12" Padding="6,3" Margin="4,6,18,6"/>
+          <Button x:Name="LangButton" DockPanel.Dock="Right" Style="{StaticResource Main}" FontSize="12" Padding="4,3" MinWidth="28" Margin="4,6,0,6"/>
+          <CheckBox x:Name="SoundBox" DockPanel.Dock="Right" Style="{StaticResource Speaker}" VerticalAlignment="Center" Margin="4,0,0,0"/>
+          <TextBlock x:Name="BackLabel" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="8,0,4,0"/>
+          <Button x:Name="SiteButton" DockPanel.Dock="Right" Style="{StaticResource Main}" Content="NinScroll" FontSize="12" Padding="6,3" Margin="4,6,0,6"/>
           <Slider x:Name="BackSlider" Minimum="5" Maximum="100" LargeChange="10" VerticalAlignment="Center"/>
         </DockPanel>
         <TextBlock x:Name="Notice" DockPanel.Dock="Bottom" Style="{StaticResource Small}" Margin="8,4" Visibility="Collapsed"/>
@@ -48,13 +49,7 @@
               <TextBlock x:Name="SourceLabel" Style="{StaticResource Small}" HorizontalAlignment="Center"/>
               <TextBlock x:Name="CreditsSource" Text="NinScroll" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource Soft}" HorizontalAlignment="Center"/>
               <TextBlock x:Name="DataDate" Style="{StaticResource Small}" HorizontalAlignment="Center" TextAlignment="Center"/>
-              <Border Background="{StaticResource Band}" CornerRadius="2" Padding="10,7" Margin="0,10"><TextBlock x:Name="Disclaimer" MinHeight="48" FontSize="13" TextWrapping="Wrap" TextAlignment="Center"/></Border>
-              <TextBlock x:Name="LanguageLabel" Style="{StaticResource Small}" HorizontalAlignment="Center" Margin="0,0,0,3"/>
-              <UniformGrid Rows="1" Margin="0,0,0,12">
-                <Button x:Name="LangPt" Content="Português" FontSize="13" Margin="2,0"/>
-                <Button x:Name="LangEn" Content="English" FontSize="13" Margin="2,0"/>
-                <Button x:Name="LangEs" Content="Español" FontSize="13" Margin="2,0"/>
-              </UniformGrid>
+              <Border Background="{StaticResource Band}" CornerRadius="2" Padding="10,7" Margin="0,10"><TextBlock x:Name="Disclaimer" FontSize="13" TextWrapping="Wrap" TextAlignment="Center"/></Border>
               <Button x:Name="CreditsClose" Style="{StaticResource Main}" HorizontalAlignment="Center"/>
             </StackPanel>
           </ScrollViewer>

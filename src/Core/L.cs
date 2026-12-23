@@ -7,6 +7,8 @@ public static class L
 {
     public static readonly string[] All = ["pt", "en", "es"];
     public static string Current { get; private set; } = "pt";
+    /// <summary>O idioma que vem depois do atual, em volta: português, inglês, espanhol.</summary>
+    public static string Next => All[(Array.IndexOf(All, Current) + 1) % All.Length];
     public static CultureInfo Culture { get; private set; } = CultureInfo.GetCultureInfo("pt-BR");
 
     /// <param name="language">Vazio usa o idioma do Windows. Um idioma sem tradução vira inglês.</param>
