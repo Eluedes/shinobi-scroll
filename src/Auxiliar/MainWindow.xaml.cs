@@ -73,8 +73,8 @@ public partial class MainWindow : Window
             if (n++ % 8 == 0 && IsVisible) Native.KeepOnTop(this); // alguns jogos se colocam na frente ao ganhar o foco
         };
         tick.Start();
-        var news = new DispatcherTimer { Interval = TimeSpan.FromMinutes(15) };
-        news.Tick += async (_, _) => await LookForNews();
+        var news = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+        news.Tick += async (_, _) => { await LookForNews(); news.Interval = TimeSpan.FromMinutes(catalog == null ? 1 : 15); }; // sem dados, tenta de novo mais cedo
         news.Start();
     }
 
@@ -154,11 +154,12 @@ public partial class MainWindow : Window
     async Task LookForNews()
     {
         if (!IsVisible || await Site.Published() is not { } at || (catalog != null && at == published)) return;
+        bool first = catalog == null;
         try { (catalog, bool fresh) = await Site.Load(); if (!fresh) return; } catch (Exception) { return; }
         ShowPublished(at);
         bossHint.Text = "Digite acima o nome de um boss para adicionar.";
         DrawBosses();
-        Tell("O NinScroll publicou dados novos. Já estão valendo aqui.");
+        if (first) ListBosses(); else Tell("O NinScroll publicou dados novos. Já estão valendo aqui.");
     }
     void ShowPublished(DateTime? at)
     {
@@ -179,7 +180,7 @@ public partial class MainWindow : Window
         }
         catch (Exception e)
         {
-            bossHint.Text = "Não consegui baixar os dados do NinScroll. Confira a internet e abra o programa de novo.\n(" + (e.InnerException ?? e).Message + ")";
+            bossHint.Text = "Não consegui baixar os dados do NinScroll. Vou tentar de novo a cada minuto.\n(" + (e.InnerException ?? e).Message + ")";
         }
         DrawBosses();
         ListBosses();

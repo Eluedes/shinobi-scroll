@@ -1,6 +1,7 @@
 # Abre o Shinobi Scroll no Windows, usa como uma pessoa usaria (mouse e teclado) e salva capturas.
 # Uma janela vazia chamada "Nin Online" faz o papel do jogo: ela tem que continuar com o foco depois de um clique em Matei.
-# Baixa o catalogo real do ninscroll.app. Texto sem acento de proposito: o PowerShell 5 le este arquivo como ANSI.
+# Usa o catalogo real do ninscroll.app. O site as vezes recusa as maquinas do GitHub (HTTP 403); por isso um pedaco do catalogo
+# ja fica guardado antes, e nesse caso o teste segue pelo caminho "sem acesso ao site". A linha "dados:" diz qual foi usado. Texto sem acento de proposito: o PowerShell 5 le este arquivo como ANSI.
 param([string]$Exe, [string]$Fotos)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
@@ -62,6 +63,10 @@ function AbreJogo {
   $codigo = 'Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.Form; $f.Text = "Nin Online"; $f.WindowState = "Maximized"; $f.BackColor = "DarkKhaki"; [void]$f.ShowDialog()'
   Start-Process powershell -PassThru -WindowStyle Minimized -ArgumentList '-NoProfile', '-EncodedCommand', ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($codigo)))
 }
+$guardado = Join-Path $env:LOCALAPPDATA 'ShinobiScroll'
+[void](New-Item -ItemType Directory -Force $guardado)
+Copy-Item (Join-Path $PSScriptRoot 'catalogo-exemplo.json') (Join-Path $guardado 'catalogo.json')
+Set-Content (Join-Path $guardado 'imagens.json') '{}' -Encoding ascii
 $app = Start-Process (Resolve-Path $Exe) -PassThru
 $janela = Janela 'Waiting'
 Confere $true 'sem o jogo, mostra a espera'; Foto '0-esperando'
@@ -71,7 +76,7 @@ Confere $true 'com o jogo aberto, a janela aparece'
 $foco = Frente
 Confere ($foco -ne $app.Id) 'abrir nao rouba o foco'
 $t = Get-Date; [void](Acha ([System.Windows.Automation.AutomationElement]::NameProperty) 'Digite acima o nome de um boss para adicionar.' 60)
-Write-Host "catalogo baixado em $([int]((Get-Date) - $t).TotalSeconds) s"
+Write-Host "ok: catalogo pronto em $([int]((Get-Date) - $t).TotalSeconds) s"
 
 Clica 'BossSearch'
 Confere ((Frente) -eq $app.Id) 'clicar na pesquisa liga o teclado'
@@ -96,7 +101,7 @@ Clica 'ItemsTab'; Clica 'ItemSearch'
 Clica 'blood-katana'; Start-Sleep 2
 [void](Acha $PorId 'wooden-katana'); Foto '3-item'
 Clica 'SoundBox'; Confere ((Acha $PorId 'SoundBox').Current.Name -eq 'Som desligado') 'o icone desliga o som'; Foto '4-mudo'; Clica 'SoundBox'
-Clica 'CreditsButton'; [void](Acha $PorId 'CreditsAuthor'); Confere ((Acha $PorId 'DataDate').Current.Name -match '\d\d/\d\d/\d{4}') "data dos dados: $((Acha $PorId 'DataDate').Current.Name)"; Foto '5-creditos'; Clica 'CreditsClose'; [void](Acha $PorId 'wooden-katana')
+Clica 'CreditsButton'; [void](Acha $PorId 'CreditsAuthor'); $d = (Acha $PorId 'DataDate').Current.Name; Confere ($d -match '^Dados d') "dados: $d"; Foto '5-creditos'; Clica 'CreditsClose'; [void](Acha $PorId 'wooden-katana')
 Clica 'CompactButton'; Start-Sleep 1; Foto '6-compacta'
 Clica 'CloseButton'; Confere ($app.WaitForExit(5000)) 'fecha'
 
