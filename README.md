@@ -17,9 +17,7 @@ O botão **NinScroll** abre o site no navegador. O botão de **engrenagem** abre
 
 ## De onde vêm os dados
 
-O programa baixa o catálogo do NinScroll toda vez que abre e confere se há novidades a cada 15 minutos. Quando o jogo muda, basta o NinScroll ser atualizado: não precisa de um .exe novo. Um .exe novo só é necessário se o NinScroll mudar o formato dos dados.
-
-A lista de bosses fica só neste computador. Ela não usa os grupos do NinScroll.
+O programa baixa o catálogo do NinScroll toda vez que abre e confere se há novidades a cada 15 minutos. Quando o jogo muda, basta o NinScroll ser atualizado
 
 ## O que ele faz e o que não faz
 
