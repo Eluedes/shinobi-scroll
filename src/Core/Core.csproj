@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <RootNamespace>NinBossTimer.Core</RootNamespace>
-    <AssemblyName>NinBossTimer.Core</AssemblyName>
+    <RootNamespace>ShinobiScroll.Core</RootNamespace>
+    <AssemblyName>ShinobiScroll.Core</AssemblyName>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>

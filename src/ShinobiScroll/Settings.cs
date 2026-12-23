@@ -1,0 +1,48 @@
+using System.IO;
+using System.Runtime.Serialization;
+using System.Runtime.Serialization.Json;
+using ShinobiScroll.Core;
+
+namespace ShinobiScroll;
+
+/// <summary>Tudo que o programa lembra, em %AppData%\ShinobiScroll\config.json.</summary>
+[DataContract]
+public sealed class Settings
+{
+    static readonly DataContractJsonSerializer Json = new(typeof(Settings));
+    static readonly string FilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ShinobiScroll", "config.json");
+
+    [DataMember] public List<BossTimer> Bosses = [];
+    [DataMember] public string Selected = "";
+    [DataMember] public double Background = 60;
+    [DataMember] public bool Sound = true;
+    [DataMember] public bool Compact;
+    /// <summary>pt, en ou es. Vazio usa o idioma do Windows.</summary>
+    [DataMember] public string? Language;
+    [DataMember] public double X = double.NaN, Y = double.NaN, Width = 330, Height = 400;
+
+    public static Settings Load()
+    {
+        try
+        {
+            using var f = File.OpenRead(FilePath);
+            var s = (Settings)Json.ReadObject(f)!;
+            s.Bosses ??= [];
+            s.Selected ??= "";
+            return s;
+        }
+        catch (Exception e) when (e is IOException or SerializationException or UnauthorizedAccessException) { return new(); }
+    }
+
+    public void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+            using (var f = File.Create(FilePath + ".tmp")) Json.WriteObject(f, this);
+            File.Copy(FilePath + ".tmp", FilePath, true);
+            File.Delete(FilePath + ".tmp");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+}
