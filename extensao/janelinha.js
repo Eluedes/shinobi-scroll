@@ -93,8 +93,11 @@
 
   // ---------- janela ----------
   const ESTILO = `
-    *{box-sizing:border-box}html,body{height:100%}
+    *{box-sizing:border-box}html,body{height:100%}html{color-scheme:dark}
     body{margin:0;background:#0f0f10;color:#f3efe6;font:14px/1.3 system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column}
+    #abas{display:flex;background:#1a1a1c}#abas button{all:unset;flex:1;text-align:center;padding:7px;cursor:pointer;color:#b3aea3;border-bottom:2px solid transparent}
+    #abas button[aria-selected=true]{color:#fff;font-weight:600;border-color:#e2553d}#abas button:focus-visible{outline:2px solid #f3efe6;outline-offset:-2px}
+    #bosses{flex:1;min-height:0;display:flex;flex-direction:column}#bosses[hidden]{display:none}
     #lista{flex:1;overflow-y:auto}
     .b{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 8px;border-bottom:1px solid #2a2a2e}
     .b.sel{background:#2b1c18}
@@ -108,17 +111,17 @@
     #busca{font:inherit;color:inherit;background:#1a1a1c;border:0;border-bottom:1px solid #3a3a3f;padding:8px;width:100%}#busca:focus{outline:2px solid #e2553d;outline-offset:-2px}
     #achados button{all:unset;display:block;box-sizing:border-box;width:100%;padding:8px;cursor:pointer;background:#232326;border-bottom:1px solid #3a3a3f}#achados button:hover,#achados button:focus-visible{background:#4a2a22}
     footer{display:flex;justify-content:space-between;gap:8px;padding:5px 8px;font-size:12px;color:#b3aea3;background:#1a1a1c}
-    label{display:flex;gap:5px;align-items:center;white-space:nowrap}p{padding:12px;margin:0;color:#b3aea3}`;
+    footer[hidden]{display:none}label{display:flex;gap:5px;align-items:center;white-space:nowrap}p{padding:12px;margin:0;color:#b3aea3}`;
 
   async function abrir() {
     try { audio ??= new AudioContext(); audio.resume(); } catch { /* sem áudio */ }
     if (janela) { janela.focus(); return; }
-    janela = await documentPictureInPicture.requestWindow({width: 320, height: 260});
+    janela = await documentPictureInPicture.requestWindow({width: 320, height: 300});
     const d = janela.document;
     const estilo = d.createElement('style');
-    estilo.textContent = ESTILO;
+    estilo.textContent = ESTILO + ItensNinScroll.ESTILO;
     d.head.append(estilo);
-    d.title = 'Boss Timer';
+    d.title = 'NinScroll';
     const lista = d.createElement('div'), rodape = d.createElement('footer'), dica = d.createElement('span'), rotulo = d.createElement('label'), caixa = d.createElement('input');
     lista.id = 'lista';
     dica.id = 'dica';
@@ -135,7 +138,30 @@
     busca.addEventListener('input', () => buscar(busca.value));
     busca.addEventListener('keydown', e => { if (e.key === 'Enter') achados.querySelector('button')?.click(); });
     achados.id = 'achados';
-    d.body.append(busca, achados, lista, rodape);
+    const areaBosses = d.createElement('div'), areaItens = d.createElement('div'), abas = d.createElement('div');
+    areaBosses.id = 'bosses';
+    areaItens.id = 'itens';
+    areaItens.hidden = true;
+    abas.id = 'abas';
+    abas.setAttribute('role', 'tablist');
+    const itens = ItensNinScroll.montar(janela, areaItens);
+    for (const [texto, area] of [['Bosses', areaBosses], ['Itens', areaItens]]) {
+      const aba = d.createElement('button');
+      aba.type = 'button';
+      aba.textContent = texto;
+      aba.setAttribute('role', 'tab');
+      aba.setAttribute('aria-selected', String(area === areaBosses));
+      aba.addEventListener('click', () => {
+        for (const outra of abas.children) outra.setAttribute('aria-selected', String(outra === aba));
+        areaBosses.hidden = area !== areaBosses;
+        areaItens.hidden = area !== areaItens;
+        rodape.hidden = area === areaItens; // o rodapé é do timer; a ficha do item usa o espaço
+        if (area === areaItens) itens.abrir();
+      });
+      abas.append(aba);
+    }
+    areaBosses.append(busca, achados, lista);
+    d.body.append(abas, areaBosses, areaItens, rodape);
     lista.addEventListener('click', e => {
       const linha = e.target.closest('.b');
       if (!linha) return;

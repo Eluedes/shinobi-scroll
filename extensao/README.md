@@ -11,9 +11,15 @@ Extensão para Chrome e Edge no computador. Mostra o [Boss Timer do NinScroll](h
 
 Use o jogo em janela ou em tela cheia sem borda. Se você estiver em um grupo do NinScroll, a janelinha mostra a lista do grupo.
 
+## Buscar itens
+
+A aba **Itens** tem uma busca própria, em português ou inglês. Ela mostra quem dropa, a chance, o mapa, a receita de craft, onde coletar e onde comprar. Clique em um ingrediente para ver de onde ele vem.
+
+Os dados são do catálogo do NinScroll, lidos na hora. Quando o site não informa o mapa ou a origem, a ficha avisa.
+
 ## O que ela faz e o que não faz
 
-- Só funciona no `ninscroll.app`. Lê os cartões da página e aperta os botões dela por você.
+- Só funciona no `ninscroll.app`. Lê os cartões da página e o catálogo público do site, e aperta os botões da página por você.
 - Não lê a tela, não captura imagem e não sabe se o jogo está aberto.
 - Não envia teclas nem cliques para o jogo.
 - Não fala com nenhum servidor além do que o próprio NinScroll já usa.

@@ -2,14 +2,14 @@
   "manifest_version": 3,
   "name": "Boss Timer flutuante para NinScroll",
   "short_name": "Boss Timer",
-  "description": "Mostra o Boss Timer do ninscroll.app em uma janelinha por cima do jogo. Você clica em Matei. Não lê a tela nem o jogo.",
-  "version": "1.0.0",
+  "description": "Mostra o Boss Timer do ninscroll.app em uma janelinha por cima do jogo e pesquisa itens: drop, craft e mapa. Não lê a tela nem o jogo.",
+  "version": "1.1.0",
   "minimum_chrome_version": "116",
   "icons": { "128": "icone.png" },
   "action": { "default_title": "Abrir o Boss Timer do NinScroll" },
   "background": { "service_worker": "fundo.js" },
   "host_permissions": ["https://ninscroll.app/*"],
-  "content_scripts": [{ "matches": ["https://ninscroll.app/*"], "js": ["janelinha.js"] }],
+  "content_scripts": [{ "matches": ["https://ninscroll.app/*"], "js": ["itens.js", "janelinha.js"] }],
   "commands": {
     "matei": {
       "suggested_key": { "default": "Ctrl+Shift+1" },
