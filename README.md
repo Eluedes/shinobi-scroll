@@ -1,5 +1,10 @@
 # Nin Boss Timer
 
+Há duas ferramentas neste repositório:
+
+- **[Extensão de navegador](extensao/README.md):** timer em uma janelinha por cima do jogo. Você clica em Matei, e nada lê a tela.
+- **Programa de Windows com detecção automática**, descrito abaixo. Está parado até a equipe do Nin Online autorizar a leitura de tela. Não use na sua conta antes disso.
+
 Timer de respawn para bosses do Nin Online, feito por fãs. Quando a barra de HP do boss zera, aparece um pop-up transparente sobre o jogo com a imagem do boss, o nome e quanto falta para ele renascer.
 
 Nomes, locais e tempos dos bosses: [NinScroll](https://ninscroll.app), feito por [Maiq](https://maiq.dev).
