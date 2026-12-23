@@ -25,22 +25,18 @@
           <Button x:Name="ItemsTab" Style="{StaticResource Flat}" Padding="8,6" BorderThickness="0,0,0,3" FontWeight="SemiBold"/>
         </UniformGrid>
         <DockPanel x:Name="Footer" DockPanel.Dock="Bottom" Background="{StaticResource Band}">
-          <CheckBox x:Name="SoundBox" DockPanel.Dock="Right" Style="{StaticResource Speaker}" VerticalAlignment="Center" Margin="6,0,18,0"/>
+          <Button x:Name="ConfigButton" DockPanel.Dock="Right" Style="{StaticResource Main}" Width="28" Height="24" Padding="0" Margin="6,6,0,6" AutomationProperties.AutomationId="ConfigButton">
+            <Canvas Width="16" Height="14">
+              <Path Style="{StaticResource Stroke}" StrokeThickness="2" Data="M0,4 H16 M0,10 H16"/>
+              <Ellipse Canvas.Left="8" Canvas.Top="1" Width="6" Height="6" Fill="White" Stroke="#1F4A10" StrokeThickness="1"/>
+              <Ellipse Canvas.Left="2" Canvas.Top="7" Width="6" Height="6" Fill="White" Stroke="#1F4A10" StrokeThickness="1"/>
+            </Canvas>
+          </Button>
           <Button x:Name="CreditsButton" DockPanel.Dock="Right" Style="{StaticResource Main}" Width="28" Height="24" Padding="0" Margin="6,6,0,6"><Path Style="{StaticResource Stroke}" StrokeThickness="2.4" Data="M4,0 V0.1 M2,5 H4 V11 M1.5,11 H6.5"/></Button>
-          <Button x:Name="LangButton" DockPanel.Dock="Right" Style="{StaticResource Main}" Width="28" Height="24" Padding="0" Margin="6,6,0,6"><Image x:Name="Flag" Width="21" Height="14"/></Button>
           <TextBlock x:Name="BackLabel" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="8,0,4,0"/>
           <Button x:Name="SiteButton" DockPanel.Dock="Right" Style="{StaticResource Main}" Content="NinScroll" FontSize="12" Height="24" Padding="8,0" Margin="6,6,0,6"/>
           <Slider x:Name="BackSlider" Minimum="5" Maximum="100" LargeChange="10" VerticalAlignment="Center"/>
         </DockPanel>
-        <StackPanel x:Name="SoundPanel" DockPanel.Dock="Bottom" Background="{StaticResource Band}" Visibility="Collapsed">
-          <DockPanel Margin="8,8,8,4">
-            <Button x:Name="SoundSwitch" DockPanel.Dock="Right" Style="{StaticResource Main}" FontSize="12" MinWidth="70" Height="24" Padding="8,0"/>
-            <TextBlock x:Name="VolumeLabel" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-            <TextBlock x:Name="VolumeText" DockPanel.Dock="Right" Style="{StaticResource Small}" Width="38" TextAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"/>
-            <Slider x:Name="VolumeSlider" Minimum="5" Maximum="100" LargeChange="10" VerticalAlignment="Center"/>
-          </DockPanel>
-          <UniformGrid x:Name="SoundChoices" Rows="1" Margin="6,0,6,6"/>
-        </StackPanel>
         <TextBlock x:Name="Notice" DockPanel.Dock="Bottom" Style="{StaticResource Small}" Margin="8,4" Visibility="Collapsed"/>
         <Grid>
           <DockPanel x:Name="BossesPage">
@@ -58,13 +54,45 @@
           </DockPanel>
           <ScrollViewer x:Name="CreditsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
             <StackPanel VerticalAlignment="Center" Margin="14,8">
+              <TextBlock x:Name="VersionLabel" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Dim}" HorizontalAlignment="Center" Margin="0,0,0,10"/>
               <TextBlock x:Name="AuthorLabel" Style="{StaticResource Small}" HorizontalAlignment="Center"/>
-              <TextBlock x:Name="CreditsAuthor" Text="Eluedes/Taku" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource Soft}" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+              <TextBlock x:Name="CreditsAuthor" Text="Eluedes" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource Soft}" HorizontalAlignment="Center" Margin="0,0,0,8"/>
               <TextBlock x:Name="SourceLabel" Style="{StaticResource Small}" HorizontalAlignment="Center"/>
               <TextBlock x:Name="CreditsSource" Text="NinScroll" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource Soft}" HorizontalAlignment="Center"/>
               <TextBlock x:Name="DataDate" Style="{StaticResource Small}" HorizontalAlignment="Center" TextAlignment="Center"/>
               <Border Background="{StaticResource Band}" CornerRadius="2" Padding="10,7" Margin="0,10"><TextBlock x:Name="Disclaimer" FontSize="13" TextWrapping="Wrap" TextAlignment="Center"/></Border>
               <Button x:Name="CreditsClose" Style="{StaticResource Main}" HorizontalAlignment="Center"/>
+            </StackPanel>
+          </ScrollViewer>
+          <ScrollViewer x:Name="ConfigPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="12,8">
+              <TextBlock x:Name="ConfigSoundLabel" FontWeight="SemiBold" Foreground="{StaticResource Soft}"/>
+              <DockPanel Margin="0,4,0,2">
+                <Button x:Name="SoundSwitch" DockPanel.Dock="Right" Style="{StaticResource Main}" FontSize="12" MinWidth="76" Height="26" Padding="8,0"/>
+                <TextBlock x:Name="SoundState" Style="{StaticResource Small}" VerticalAlignment="Center"/>
+              </DockPanel>
+              <DockPanel Margin="0,6,0,2">
+                <TextBlock x:Name="VolumeLabel" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <TextBlock x:Name="VolumeText" DockPanel.Dock="Right" Style="{StaticResource Small}" Width="38" TextAlignment="Right" VerticalAlignment="Center"/>
+                <Slider x:Name="VolumeSlider" Minimum="5" Maximum="100" LargeChange="10" VerticalAlignment="Center" Margin="0,0,8,0"/>
+              </DockPanel>
+              <UniformGrid x:Name="SoundChoices" Rows="1" Margin="0,4,0,6"/>
+              <DockPanel Margin="0,0,0,12">
+                <Button x:Name="VoiceSwitch" DockPanel.Dock="Right" Style="{StaticResource Main}" FontSize="12" MinWidth="76" Height="26" Padding="8,0"/>
+                <TextBlock x:Name="VoiceLabel" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+              </DockPanel>
+
+              <TextBlock x:Name="ConfigLangLabel" FontWeight="SemiBold" Foreground="{StaticResource Soft}"/>
+              <UniformGrid x:Name="LangChoices" Rows="1" Margin="0,4,0,12"/>
+
+              <TextBlock x:Name="ConfigHotkeyLabel" FontWeight="SemiBold" Foreground="{StaticResource Soft}"/>
+              <TextBlock x:Name="HotkeyHelp" Style="{StaticResource Small}" Margin="0,2,0,5"/>
+              <DockPanel Margin="0,0,0,2">
+                <Button x:Name="HotkeyButton" DockPanel.Dock="Right" Style="{StaticResource Main}" FontSize="12" Height="26" Padding="12,0" AutomationProperties.AutomationId="HotkeyButton"/>
+                <Border Background="{StaticResource Band}" CornerRadius="3" Padding="8,4" Margin="0,0,8,0"><TextBlock x:Name="HotkeyText" FontWeight="SemiBold" VerticalAlignment="Center" AutomationProperties.AutomationId="HotkeyText"/></Border>
+              </DockPanel>
+              <TextBlock x:Name="HotkeyWarn" Style="{StaticResource Small}" Foreground="{StaticResource Soft}" Margin="0,2,0,6" Visibility="Collapsed"/>
+              <Button x:Name="ConfigClose" Style="{StaticResource Main}" HorizontalAlignment="Center" Margin="0,10,0,2"/>
             </StackPanel>
           </ScrollViewer>
         </Grid>

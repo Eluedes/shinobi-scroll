@@ -102,10 +102,15 @@ Write-Host "ok: catalogo pronto em $([int]((Get-Date) - $t).TotalSeconds) s"
 
 Clica 'CreditsButton'; Foto '1-credits-en'
 Confere ((Acha $PorId 'Disclaimer').Current.Name -match 'not affiliated') 'creditos em ingles'
+Confere ((Acha $PorId 'CreditsAuthor').Current.Name -eq 'Eluedes') 'o criador e so Eluedes'
+Confere ((Acha $PorId 'VersionLabel').Current.Name -match 'Shinobi Scroll v1\.') "creditos mostram a versao: $((Acha $PorId 'VersionLabel').Current.Name)"
 Confere (-not $janela.FindFirst('Descendants', (New-Object System.Windows.Automation.PropertyCondition $PorId, 'BossesTab'))) 'creditos sem as abas'
-Clica 'LangButton'; Confere ((Acha $PorId 'CreditsClose').Current.Name -eq 'Volver') 'troca para espanhol'
-Clica 'LangButton'; Confere ((Acha $PorId 'CreditsClose').Current.Name -eq 'Voltar') 'troca para portugues'
-Clica 'CreditsClose'; [void](Acha $PorId 'BossesTab'); Foto '1-barra-pt'
+Clica 'CreditsClose'; [void](Acha $PorId 'BossesTab'); Foto '1-barra'
+# Idioma agora fica na aba de configuracao. Comeca em ingles (Windows do GitHub); testa espanhol e deixa em portugues para o resto do teste.
+Clica 'ConfigButton'; [void](Acha $PorId 'idioma-pt')
+Clica 'idioma-es'; Confere ((Acha $PorId 'ConfigClose').Current.Name -eq 'Volver') 'troca para espanhol'
+Clica 'idioma-pt'; Confere ((Acha $PorId 'ConfigClose').Current.Name -eq 'Voltar') 'troca para portugues'; Foto '1-config'
+Clica 'ConfigClose'; [void](Acha $PorId 'BossSearch')
 Clica 'BossSearch'
 Confere ((Frente) -eq $app.Id) 'clicar na pesquisa liga o teclado'
 [System.Windows.Forms.SendKeys]::SendWait('gafuki'); Start-Sleep 1; Foto '1-busca'
@@ -132,10 +137,23 @@ Clica 'ItemsTab'; Clica 'ItemSearch'
 [System.Windows.Forms.SendKeys]::SendWait('blood katana'); Start-Sleep 1
 Clica 'blood-katana'; Start-Sleep 2
 [void](Acha $PorId 'wooden-katana'); Foto '3-item'
-Clica 'SoundBox'; Clica 'SoundSwitch'; Confere ((Acha $PorId 'SoundBox').Current.Name -eq 'Som desligado') 'desliga o som'; Foto '4-mudo'
-Clica 'som-taiko'; Confere ((Acha $PorId 'SoundBox').Current.Name -eq 'Som ligado') 'escolher um som liga de novo'
+# Aba de configuracao: som, volume, aviso por voz e atalho.
+Clica 'ConfigButton'; [void](Acha $PorId 'SoundSwitch'); Foto '4-config'
+Clica 'SoundSwitch'; Confere ((Acha $PorId 'SoundState').Current.Name -match 'deslig') 'desliga o som'
+Clica 'som-taiko'; Confere ((Acha $PorId 'SoundState').Current.Name -notmatch 'deslig') 'escolher um som liga de novo'
 $antes = (Acha $PorId 'VolumeText').Current.Name; Clica 'VolumeSlider'; $depois = (Acha $PorId 'VolumeText').Current.Name
-Confere ($antes -eq '70%' -and $depois -ne $antes) "o volume muda: $antes para $depois"; Foto '4-som'; Clica 'SoundBox'
+Confere ($antes -eq '70%' -and $depois -ne $antes) "o volume muda: $antes para $depois"; Foto '4-som'
+Clica 'VoiceSwitch'; Confere ((Acha $PorId 'VoiceSwitch').Current.Name -eq 'Ligar') 'desliga o aviso por voz'
+Clica 'VoiceSwitch'; Confere ((Acha $PorId 'VoiceSwitch').Current.Name -eq 'Desligar') 'liga o aviso por voz'
+# Atalho: comeca em Ctrl+Shift+1; muda para uma tecla so (com aviso) e volta ao padrao.
+Confere ((Acha $PorId 'HotkeyText').Current.Name -eq 'Ctrl + Shift + 1') "atalho padrao: $((Acha $PorId 'HotkeyText').Current.Name)"
+Clica 'HotkeyButton'; Start-Sleep 1; [U]::keybd_event(0x4B, 0, 0, 0); [U]::keybd_event(0x4B, 0, 2, 0); Start-Sleep 1
+Confere ((Acha $PorId 'HotkeyText').Current.Name -eq 'K') "o atalho vira uma tecla so: $((Acha $PorId 'HotkeyText').Current.Name)"
+Confere ((Acha $PorId 'HotkeyWarn').Current.Name -match 'tecla sozinha') 'avisa sobre tecla sozinha'; Foto '4-atalho'
+Clica 'HotkeyButton'; Start-Sleep 1
+foreach ($k in 0x11, 0x10, 0x31) { [U]::keybd_event($k, 0, 0, 0) }; foreach ($k in 0x31, 0x10, 0x11) { [U]::keybd_event($k, 0, 2, 0) }; Start-Sleep 1
+Confere ((Acha $PorId 'HotkeyText').Current.Name -eq 'Ctrl + Shift + 1') "volta ao atalho padrao: $((Acha $PorId 'HotkeyText').Current.Name)"
+Clica 'ConfigClose'; [void](Acha $PorId 'wooden-katana')
 $salvo = Get-Content (Join-Path $env:APPDATA 'ShinobiScroll/config.json') -Raw
 Confere ($salvo -match '"Chime":"taiko"' -and $salvo -notmatch '"Volume":70[,}]') 'guarda o som e o volume'
 Clica 'CreditsButton'; [void](Acha $PorId 'CreditsAuthor'); $d = (Acha $PorId 'DataDate').Current.Name; Confere ($d -match '^Dados d') "dados: $d"; Foto '5-creditos'; Clica 'CreditsClose'; [void](Acha $PorId 'wooden-katana')
