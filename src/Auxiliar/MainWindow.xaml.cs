@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -17,6 +18,8 @@ public partial class MainWindow : Window
     readonly TextBlock bossHint = new() { Margin = new(10), TextWrapping = TextWrapping.Wrap };
     Catalog? catalog;
     double fullHeight;
+    bool showingItems;
+    DateTime? published;   // versão dos dados do NinScroll que está na tela
 
     sealed record BossRow(Border Root, TextBlock Clock, UIElement Actions);
 
@@ -32,8 +35,12 @@ public partial class MainWindow : Window
         BackSlider.ValueChanged += (_, _) => { settings.Background = BackSlider.Value; PaintBack(); };
         PaintBack();
         SoundBox.IsChecked = settings.Sound;
-        SoundBox.Click += (_, _) => { settings.Sound = SoundBox.IsChecked == true; Save(); };
+        SoundBox.Click += (_, _) => { settings.Sound = SoundBox.IsChecked == true; ShowSound(); Save(); };
+        ShowSound();
         CloseButton.Click += (_, _) => Close();
+        CreditsButton.Click += (_, _) => ShowCredits(CreditsPage.Visibility != Visibility.Visible);
+        SiteButton.Click += (_, _) => Process.Start(new ProcessStartInfo("https://ninscroll.app/") { UseShellExecute = true });
+        CreditsClose.Click += (_, _) => ShowCredits(false);
         CompactButton.Click += (_, _) => { settings.Compact = !settings.Compact; ShowCompact(); Save(); };
         BossesTab.Click += (_, _) => ShowTab(items: false);
         ItemsTab.Click += (_, _) => ShowTab(items: true);
@@ -48,7 +55,7 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) =>
         {
             Native.CanTakeFocus(this, false);
-            if (!Native.ListenShortcut(this, () => Kill(timers.Selected))) Tell("Outro programa já usa Ctrl+Shift+1. O botão Matei continua funcionando.");
+            if (!Native.ListenShortcut(this, () => { if (IsVisible) Kill(timers.Selected); })) Tell("Outro programa já usa Ctrl+Shift+1. O botão Matei continua funcionando.");
         };
         Deactivated += (_, _) => Native.CanTakeFocus(this, false);
         SizeChanged += (_, _) => { if (!settings.Compact) fullHeight = Height; };
@@ -61,11 +68,14 @@ public partial class MainWindow : Window
         int n = 0;
         tick.Tick += (_, _) =>
         {
-            if (timers.TakeSpawned(DateTime.UtcNow) && settings.Sound) Chime.Play();
+            if (timers.TakeSpawned(DateTime.UtcNow) && settings.Sound && IsVisible) Chime.Play();
             DrawClocks();
-            if (n++ % 8 == 0) Native.KeepOnTop(this); // alguns jogos se colocam na frente ao ganhar o foco
+            if (n++ % 8 == 0 && IsVisible) Native.KeepOnTop(this); // alguns jogos se colocam na frente ao ganhar o foco
         };
         tick.Start();
+        var news = new DispatcherTimer { Interval = TimeSpan.FromMinutes(15) };
+        news.Tick += async (_, _) => await LookForNews();
+        news.Start();
     }
 
     // ---------- janela ----------
@@ -76,7 +86,24 @@ public partial class MainWindow : Window
         Left = visible ? settings.X : SystemParameters.WorkArea.Right - Width - 20;
         Top = visible ? settings.Y : SystemParameters.WorkArea.Top + 120;
     }
-    void PaintBack() => Back.Background = new SolidColorBrush(Color.FromArgb((byte)(255 * settings.Background / 100), 0x0F, 0x0F, 0x10));
+    void PaintBack()
+    {
+        double a = settings.Background / 100;
+        Back.Background = new SolidColorBrush(Color.FromArgb((byte)(255 * a), 0x24, 0x2B, 0x25));
+        Frame.Opacity = HeaderBack.Opacity = .4 + .6 * a; // a moldura nunca some por completo
+    }
+    void ShowSound()
+    {
+        SoundBox.ToolTip = settings.Sound ? "Som ligado" : "Som desligado";
+        AutomationProperties.SetName(SoundBox, (string)SoundBox.ToolTip);
+    }
+    void ShowCredits(bool yes)
+    {
+        if (!yes) { ShowTab(showingItems); return; }
+        BossesPage.Visibility = ItemsPage.Visibility = Visibility.Collapsed;
+        CreditsPage.Visibility = Visibility.Visible;
+        BossesTab.BorderBrush = ItemsTab.BorderBrush = Brushes.Transparent;
+    }
     void Save()
     {
         settings.Selected = timers.Selected;
@@ -100,6 +127,8 @@ public partial class MainWindow : Window
 
     void ShowTab(bool items)
     {
+        showingItems = items;
+        CreditsPage.Visibility = Visibility.Collapsed;
         BossesPage.Visibility = items ? Visibility.Collapsed : Visibility.Visible;
         ItemsPage.Visibility = items ? Visibility.Visible : Visibility.Collapsed;
         BossesTab.BorderBrush = items ? Brushes.Transparent : Paint("Hot");
@@ -112,8 +141,8 @@ public partial class MainWindow : Window
     {
         bool c = settings.Compact;
         if (c) ShowTab(items: false);
-        foreach (UIElement e in new UIElement[] { BossSearch, BossFound, Footer, BossesTab, ItemsTab }) e.Visibility = c ? Visibility.Collapsed : Visibility.Visible;
-        CompactButton.Content = c ? "+" : "–";
+        foreach (UIElement e in new UIElement[] { BossSearch, BossFound, Footer, Tabs }) e.Visibility = c ? Visibility.Collapsed : Visibility.Visible;
+        CompactIcon.Data = Geometry.Parse(c ? "M0,4 H8 M4,0 V8" : "M0,4 H8");
         CompactButton.ToolTip = c ? "Mostrar tudo" : "Mostrar só os tempos";
         AutomationProperties.SetName(CompactButton, (string)CompactButton.ToolTip);
         SizeToContent = c ? SizeToContent.Height : SizeToContent.Manual;
@@ -121,12 +150,30 @@ public partial class MainWindow : Window
         DrawBosses();
     }
 
+    /// <summary>O NinScroll diz quando publicou dados novos. Só baixa o catálogo de novo quando essa hora muda.</summary>
+    async Task LookForNews()
+    {
+        if (!IsVisible || await Site.Published() is not { } at || (catalog != null && at == published)) return;
+        try { (catalog, bool fresh) = await Site.Load(); if (!fresh) return; } catch (Exception) { return; }
+        ShowPublished(at);
+        bossHint.Text = "Digite acima o nome de um boss para adicionar.";
+        DrawBosses();
+        Tell("O NinScroll publicou dados novos. Já estão valendo aqui.");
+    }
+    void ShowPublished(DateTime? at)
+    {
+        published = at;
+        DataDate.Text = at is { } t ? "Dados de " + t.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "Dados da última vez que o site respondeu";
+    }
+
     async Task LoadCatalog()
     {
         bossHint.Text = "Carregando os bosses do NinScroll…";
         try
         {
+            var at = await Site.Published(); // antes do catálogo: se publicarem no meio, a próxima conferência percebe
             (catalog, bool fresh) = await Site.Load();
+            ShowPublished(fresh ? at : null);
             if (!fresh) Tell("Sem acesso ao NinScroll agora. Usando os dados da última vez.");
             bossHint.Text = "Digite acima o nome de um boss para adicionar.";
         }
@@ -184,7 +231,7 @@ public partial class MainWindow : Window
         remove.Click += (_, _) => { timers.Remove(boss.Id); DrawBosses(); Save(); };
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Children = { kill, remove } };
         var root = new Border { Padding = new(8, 5, 4, 5), BorderBrush = Paint("Line"), BorderThickness = new(0, 0, 0, 1), Child = Columns(Picture(boss, 38), new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new(8, 0, 8, 0), Children = { name, clock } }, actions) };
-        if (boss.Id == timers.Selected) root.Background = new SolidColorBrush(Color.FromArgb(0x50, 0xE2, 0x55, 0x3D));
+        if (boss.Id == timers.Selected) root.Background = Paint("Picked");
         return new(root, clock, actions);
     }
 
@@ -228,7 +275,7 @@ public partial class MainWindow : Window
         var sections = catalog.Describe(item);
         foreach (var s in sections)
         {
-            ItemView.Children.Add(new Border { Background = Paint("Over"), Padding = new(8, 4, 8, 4), Child = new TextBlock { Text = s.Title, FontWeight = FontWeights.SemiBold, Foreground = Paint("Soft") } });
+            ItemView.Children.Add(new Border { Background = Paint("Band"), Padding = new(8, 4, 8, 4), Child = new TextBlock { Text = s.Title, FontWeight = FontWeights.SemiBold, Foreground = Paint("Soft") } });
             foreach (var l in s.Lines)
                 ItemView.Children.Add(l.Item is { } other ? Row(other, l.Detail, l.Right, () => Open(other))
                     : new Border { Padding = new(8, 5, 8, 5), BorderBrush = Paint("Line"), BorderThickness = new(0, 0, 0, 1), Child = Columns(null, Lines(l.Title, l.Detail, 0), Right(l.Right)) });

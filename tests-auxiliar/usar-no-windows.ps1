@@ -1,5 +1,5 @@
-# Abre o Nin Auxiliar no Windows, usa como uma pessoa usaria (mouse e teclado) e salva capturas.
-# O Bloco de Notas faz o papel do jogo: ele tem que continuar com o foco depois de um clique em Matei.
+# Abre o Shinobi Scroll no Windows, usa como uma pessoa usaria (mouse e teclado) e salva capturas.
+# Uma janela vazia chamada "Nin Online" faz o papel do jogo: ela tem que continuar com o foco depois de um clique em Matei.
 # Baixa o catalogo real do ninscroll.app. Texto sem acento de proposito: o PowerShell 5 le este arquivo como ANSI.
 param([string]$Exe, [string]$Fotos)
 $ErrorActionPreference = 'Stop'
@@ -37,20 +37,35 @@ function Clica($id) {
   [void][U]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)); Start-Sleep -Milliseconds 150
   [U]::mouse_event(2, 0, 0, 0, 0); [U]::mouse_event(4, 0, 0, 0, 0); Start-Sleep -Milliseconds 500
 }
+# A janela visivel do programa que tem o elemento pedido.
+function Janela($id) {
+  $dono = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ProcessIdProperty), $app.Id
+  $tem = New-Object System.Windows.Automation.PropertyCondition $PorId, $id
+  for ($i = 0; $i -lt 120; $i++) {
+    foreach ($w in [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $dono)) { if ($w.FindFirst('Descendants', $tem)) { return $w } }
+    Start-Sleep -Milliseconds 250
+  }
+  Foto 'falha'; throw "FALHOU: nenhuma janela com $id"
+}
 function Tempo($boss) { (Acha $PorId "tempo-$boss").Current.Name }
 
 # O programa nao pode conter nenhuma chamada de captura de tela, leitura de processo, envio de teclas ou gancho de teclado.
 $bytes = [IO.File]::ReadAllBytes((Resolve-Path $Exe))
 $texto = [Text.Encoding]::ASCII.GetString($bytes) + [Text.Encoding]::Unicode.GetString($bytes)
-foreach ($x in 'BitBlt', 'PrintWindow', 'CopyFromScreen', 'GetPixel', 'OpenProcess', 'ReadProcessMemory', 'WriteProcessMemory', 'SendInput', 'keybd_event', 'mouse_event', 'SetWindowsHook', 'GetAsyncKeyState', 'EnumWindows', 'FindWindow', 'GetForegroundWindow') {
+foreach ($x in 'BitBlt', 'PrintWindow', 'CopyFromScreen', 'GetPixel', 'OpenProcess', 'ReadProcessMemory', 'WriteProcessMemory', 'SendInput', 'keybd_event', 'mouse_event', 'SetWindowsHook', 'GetAsyncKeyState', 'GetForegroundWindow') {
   Confere (-not $texto.Contains($x)) "o exe nao contem $x"
 }
 
-$jogo = Start-Process notepad -PassThru -WindowStyle Maximized; Start-Sleep 3
+function AbreJogo {
+  $codigo = 'Add-Type -AssemblyName System.Windows.Forms; $f = New-Object System.Windows.Forms.Form; $f.Text = "Nin Online"; $f.WindowState = "Maximized"; $f.BackColor = "DarkKhaki"; [void]$f.ShowDialog()'
+  Start-Process powershell -PassThru -WindowStyle Minimized -ArgumentList '-NoProfile', '-EncodedCommand', ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($codigo)))
+}
 $app = Start-Process (Resolve-Path $Exe) -PassThru
-for ($i = 0; $i -lt 60 -and $app.MainWindowHandle -eq 0; $i++) { Start-Sleep -Milliseconds 500; $app.Refresh() }
-Confere ($app.MainWindowHandle -ne 0) 'a janela abriu'
-$janela = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
+$janela = Janela 'Waiting'
+Confere $true 'sem o jogo, mostra a espera'; Foto '0-esperando'
+$jogo = AbreJogo
+$janela = Janela 'BossSearch'
+Confere $true 'com o jogo aberto, a janela aparece'
 $foco = Frente
 Confere ($foco -ne $app.Id) 'abrir nao rouba o foco'
 Start-Sleep 8 # catalogo do site
@@ -77,13 +92,16 @@ Clica 'ItemsTab'; Clica 'ItemSearch'
 [System.Windows.Forms.SendKeys]::SendWait('blood katana'); Start-Sleep 1
 Clica 'blood-katana'; Start-Sleep 2
 [void](Acha $PorId 'wooden-katana'); Foto '3-item'
-Clica 'CompactButton'; Start-Sleep 1; Foto '4-compacta'
+Clica 'SoundBox'; Confere ((Acha $PorId 'SoundBox').Current.Name -eq 'Som desligado') 'o icone desliga o som'; Foto '4-mudo'; Clica 'SoundBox'
+Clica 'CreditsButton'; [void](Acha $PorId 'CreditsAuthor'); Confere ((Acha $PorId 'DataDate').Current.Name -match '\d\d/\d\d/\d{4}') "data dos dados: $((Acha $PorId 'DataDate').Current.Name)"; Foto '5-creditos'; Clica 'CreditsClose'; [void](Acha $PorId 'wooden-katana')
+Clica 'CompactButton'; Start-Sleep 1; Foto '6-compacta'
 Clica 'CloseButton'; Confere ($app.WaitForExit(5000)) 'fecha'
 
 # A contagem continua ao reabrir.
 $app = Start-Process (Resolve-Path $Exe) -PassThru
-for ($i = 0; $i -lt 60 -and $app.MainWindowHandle -eq 0; $i++) { Start-Sleep -Milliseconds 500; $app.Refresh() }
-$janela = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
+$janela = Janela 'tempo-gafuki'
 Confere ((Tempo 'gafuki') -match '^(9|8):\d\d$') "a contagem continua ao reabrir: $(Tempo 'gafuki')"
-$app.Kill(); if (-not $jogo.HasExited) { $jogo.Kill() }
+$jogo.Kill(); $janela = Janela 'Waiting'
+Confere $true 'o jogo fechou, volta a esperar'
+$app.Kill()
 Write-Host 'tudo certo'

@@ -3,7 +3,7 @@
 Há três ferramentas neste repositório:
 
 - **[Extensão de navegador](extensao/README.md):** timer em uma janelinha por cima do jogo. Você clica em Matei, e nada lê a tela.
-- **[Nin Auxiliar](src/Auxiliar/README.md):** programa de Windows com o mesmo timer e a busca de itens, em uma janela transparente. Você clica em Matei, e nada lê a tela.
+- **[Shinobi Scroll](src/Auxiliar/README.md):** programa de Windows com o mesmo timer e a busca de itens, em uma janela transparente. Você clica em Matei, e nada lê a tela.
 - **Programa de Windows com detecção automática**, descrito abaixo. Está parado até a equipe do Nin Online autorizar a leitura de tela. Não use na sua conta antes disso.
 
 Timer de respawn para bosses do Nin Online, feito por fãs. Quando a barra de HP do boss zera, aparece um pop-up transparente sobre o jogo com a imagem do boss, o nome e quanto falta para ele renascer.

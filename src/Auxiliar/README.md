@@ -1,4 +1,4 @@
-# Nin Auxiliar
+# Shinobi Scroll
 
 Programa de Windows feito por fãs. Mostra um timer de bosses e uma busca de itens em uma janela transparente por cima do Nin Online. Ferramenta não oficial, sem ligação com a equipe do jogo.
 
@@ -6,23 +6,37 @@ Os dados são do [NinScroll](https://ninscroll.app), feito por [Maiq](https://ma
 
 ## Como usar
 
-1. Abra `NinAuxiliar.exe`. Não tem instalação, e funciona no Windows 10 e 11.
+1. Abra `ShinobiScroll.exe`. Não tem instalação, e funciona no Windows 10 e 11. Ele espera o Nin Online abrir e só então mostra a janela. Se o jogo fechar, volta a esperar.
 2. Use o jogo em janela ou em tela cheia sem borda.
 3. Na aba **Bosses**, digite o nome para adicionar. Quando o boss morrer, clique em **Matei** ou aperte **Ctrl+Shift+1** para marcar o último boss.
 4. Na aba **Itens**, digite o nome em português ou inglês para ver drop, chance, mapa, craft e lojas.
 5. A barra **Fundo** muda a transparência. O botão **–** deixa só os tempos na tela.
+
+O botão **NinScroll** abre o site no navegador.
+
+## De onde vêm os dados
+
+O programa baixa o catálogo do NinScroll toda vez que abre e confere se há novidades a cada 15 minutos. Quando o jogo muda, basta o NinScroll ser atualizado: não precisa de um .exe novo. Um .exe novo só é necessário se o NinScroll mudar o formato dos dados.
 
 A lista de bosses fica só neste computador. Ela não usa os grupos do NinScroll.
 
 ## O que ele faz e o que não faz
 
 - Nada começa sozinho. O tempo só conta quando você clica em Matei ou usa o atalho.
-- Não lê a tela, não procura o jogo, não acessa outros programas e não envia teclas nem cliques. Todas as chamadas ao Windows estão em [`Native.cs`](Native.cs).
+- Para saber se o jogo está aberto, olha os títulos das janelas abertas e procura "Nin Online". É só isso que ele sabe do jogo.
+- Não lê a tela, não abre o processo do jogo, não lê a memória dele e não envia teclas nem cliques. Todas as chamadas ao Windows estão em [`Native.cs`](Native.cs).
 - Só acessa `ninscroll.app`, para baixar o catálogo e as imagens. Nada é enviado. O código está em [`Site.cs`](Site.cs).
-- Guarda a lista e as opções em `%AppData%\NinAuxiliar` e uma cópia dos dados em `%LocalAppData%\NinAuxiliar`.
+- Guarda a lista e as opções em `%AppData%\ShinobiScroll` e uma cópia dos dados em `%LocalAppData%\ShinobiScroll`.
 
 As [regras](https://www.ninonline.com/forum/rules/) e os [termos](http://www.ninonline.com/tos.php) do Nin Online não falam de timers externos. Só a equipe do jogo pode confirmar que é permitido.
+
+## Créditos
+
+Criador: Eluedes/Taku. Fontes: NinScroll.
+
+A moldura, os botões e os ícones são desenhados no próprio código, no estilo das janelas do jogo. Nenhuma imagem extraída do jogo entra no programa. As imagens de bosses e itens vêm do NinScroll.
 
 ## Compilar
 
 `dotnet publish src/Auxiliar/Auxiliar.csproj -c Release -o publish-auxiliar`
+

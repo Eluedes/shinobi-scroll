@@ -5,12 +5,12 @@ using NinAuxiliar.Core;
 
 namespace NinAuxiliar;
 
-/// <summary>Tudo que o programa lembra, em %AppData%\NinAuxiliar\config.json.</summary>
+/// <summary>Tudo que o programa lembra, em %AppData%\ShinobiScroll\config.json.</summary>
 [DataContract]
 public sealed class Settings
 {
     static readonly DataContractJsonSerializer Json = new(typeof(Settings));
-    static readonly string FilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NinAuxiliar", "config.json");
+    static readonly string FilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ShinobiScroll", "config.json");
 
     [DataMember] public List<BossTimer> Bosses = [];
     [DataMember] public string Selected = "";

@@ -1,0 +1,20 @@
+<Window x:Class="NinAuxiliar.WaitWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{StaticResource AppName}" Icon="icone.ico" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize" SizeToContent="WidthAndHeight" WindowStartupLocation="CenterScreen"
+        ShowActivated="False" Foreground="{StaticResource Ink}" FontSize="14" UseLayoutRounding="True">
+  <!-- Aparece enquanto o Nin Online não está aberto. -->
+  <Border CornerRadius="5" BorderBrush="{StaticResource Edge}" BorderThickness="1"><Border CornerRadius="4" BorderBrush="{StaticResource Wood}" BorderThickness="5" Background="#2B322B"><Border BorderBrush="{StaticResource Edge}" BorderThickness="1">
+    <DockPanel Width="300">
+      <Grid x:Name="Header" DockPanel.Dock="Top" Height="32" Background="{StaticResource Waves}" Cursor="SizeAll">
+        <DockPanel Margin="7,0,6,0">
+          <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource Square}" ToolTip="Fechar" AutomationProperties.Name="Fechar"><Path Style="{StaticResource Stroke}" Data="M0,0 L8,8 M8,0 L0,8"/></Button>
+          <Image Source="icone.ico" Width="20" Height="20" VerticalAlignment="Center"/>
+          <TextBlock Text="{StaticResource AppName}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="7,0,0,1"><TextBlock.Effect><DropShadowEffect ShadowDepth="1" BlurRadius="3" Opacity=".9"/></TextBlock.Effect></TextBlock>
+        </DockPanel>
+      </Grid>
+      <StackPanel Margin="16,16,16,18">
+        <TextBlock x:Name="Waiting" Text="Esperando o Nin Online abrir" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+        <TextBlock Text="Abra o jogo e a janela aparece sozinha." Style="{StaticResource Small}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,4,0,0"/>
+      </StackPanel>
+    </DockPanel>
+  </Border></Border></Border>
+</Window>

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -9,18 +10,30 @@ namespace NinAuxiliar;
 
 /// <summary>
 /// O único acesso à internet do programa: baixa o catálogo e as imagens que o ninscroll.app publica. Nada é enviado.
-/// O que baixa fica em %LocalAppData%\NinAuxiliar, para abrir mesmo sem internet.
+/// O que baixa fica em %LocalAppData%\ShinobiScroll, para abrir mesmo sem internet.
 /// </summary>
 static class Site
 {
-    static readonly string Cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NinAuxiliar");
+    static readonly string Cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ShinobiScroll");
     static readonly HttpClient Http = new(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate, AllowAutoRedirect = false })
     {
-        BaseAddress = new Uri("https://ninscroll.app/"), Timeout = TimeSpan.FromSeconds(30), DefaultRequestHeaders = { { "User-Agent", "NinAuxiliar" } },
+        BaseAddress = new Uri("https://ninscroll.app/"), Timeout = TimeSpan.FromSeconds(30), DefaultRequestHeaders = { { "User-Agent", "ShinobiScroll" } },
     };
     static readonly Dictionary<string, Task<BitmapImage?>> Loaded = [];
     static readonly SemaphoreSlim FewAtATime = new(4);
     static Dictionary<string, string> images = [];
+
+    /// <summary>Quando o NinScroll publicou os dados pela última vez, ou null se o site não respondeu.</summary>
+    public static async Task<DateTime?> Published()
+    {
+        try
+        {
+            string json = await Http.GetStringAsync("dados/publicacao.json");
+            var m = Regex.Match(json, "\"atualizadoEm\"\\s*:\\s*\"([^\"]+)\"");
+            return m.Success && DateTime.TryParse(m.Groups[1].Value, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var at) ? at : null;
+        }
+        catch (Exception) { return null; }
+    }
 
     /// <param name="fresh">Falso quando o site não respondeu e os dados são os da última vez.</param>
     public static async Task<(Catalog Catalog, bool Fresh)> Load()

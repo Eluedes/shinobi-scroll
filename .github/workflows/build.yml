@@ -25,13 +25,13 @@ jobs:
       - run: dotnet publish src/App/App.csproj -c Release -o publish
       - run: dotnet test tests-auxiliar/AuxiliarTests.csproj
       - run: dotnet publish src/Auxiliar/Auxiliar.csproj -c Release -o publish-auxiliar
-      - name: Usa o Nin Auxiliar em um Windows de verdade
+      - name: Usa o Shinobi Scroll em um Windows de verdade
         shell: powershell
-        run: ./tests-auxiliar/usar-no-windows.ps1 publish-auxiliar/NinAuxiliar.exe publish-auxiliar
+        run: ./tests-auxiliar/usar-no-windows.ps1 publish-auxiliar/ShinobiScroll.exe publish-auxiliar
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: NinAuxiliar
+          name: ShinobiScroll
           path: publish-auxiliar
       - shell: pwsh
         run: |
