@@ -20,6 +20,12 @@ public sealed class Settings
     [DataMember] public bool? Voice;
     /// <summary>Estilo da voz gravada: "feminina" ou "masculina".</summary>
     [DataMember] public string? VoiceStyle;
+    /// <summary>Aviso extra ~1 minuto antes do nascimento. Vazio começa ligado.</summary>
+    [DataMember] public bool? VoiceEarly;
+    /// <summary>Aviso falado no instante em que o boss nasce. Vazio começa ligado.</summary>
+    [DataMember] public bool? VoiceSpawn;
+    /// <summary>Aviso curto: fala só o nome do boss (sem "nasce em X segundos"). Vazio começa desligado.</summary>
+    [DataMember] public bool? VoiceNameOnly;
     /// <summary>Um dos nomes de Sounds.All. Vazio usa o primeiro.</summary>
     [DataMember] public string? Chime;
     /// <summary>De 0 a 100. Vazio em configurações salvas antes de o volume existir.</summary>

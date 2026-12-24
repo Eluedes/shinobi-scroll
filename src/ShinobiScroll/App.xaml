@@ -55,11 +55,11 @@
     <Style x:Key="Main" TargetType="Button">
       <Setter Property="Foreground" Value="White"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="12,6"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-        <Border x:Name="b" Background="{StaticResource Leaf}" BorderBrush="#1F4A10" BorderThickness="1" CornerRadius="3">
+        <Border x:Name="b" Background="{DynamicResource Leaf}" BorderBrush="#1F4A10" BorderThickness="1" CornerRadius="3">
           <Border BorderBrush="#60FFFFFF" BorderThickness="0,1,0,0" CornerRadius="2" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
         </Border>
         <ControlTemplate.Triggers>
-          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource LeafOver}"/></Trigger>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource LeafOver}"/></Trigger>
           <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="White"/></Trigger>
         </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
     </Style>
@@ -109,12 +109,12 @@
         <Track x:Name="PART_Track">
           <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Style="{StaticResource Quiet}"/></Track.DecreaseRepeatButton>
           <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Style="{StaticResource Quiet}"/></Track.IncreaseRepeatButton>
-          <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Width="11" Height="18" CornerRadius="2" Background="{StaticResource Leaf}" BorderBrush="#1F4A10" BorderThickness="1"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+          <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Width="11" Height="18" CornerRadius="2" Background="{DynamicResource Leaf}" BorderBrush="#1F4A10" BorderThickness="1"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
         </Track>
       </Grid></ControlTemplate></Setter.Value></Setter></Style>
     <!-- Barra de rolagem fina, no lugar da cinza do Windows. -->
     <Style TargetType="ScrollBar"><Setter Property="Width" Value="9"/><Setter Property="MinWidth" Value="9"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
-      <Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="{StaticResource Leaf}" CornerRadius="2" Margin="2,0"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track>
+      <Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="{DynamicResource Leaf}" CornerRadius="2" Margin="2,0"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track>
     </ControlTemplate></Setter.Value></Setter></Style>
   </Application.Resources>
 </Application>
