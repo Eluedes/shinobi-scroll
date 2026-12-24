@@ -59,21 +59,24 @@
             <TextBox x:Name="ItemSearch" DockPanel.Dock="Top"/>
             <ScrollViewer x:Name="ItemScroll" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="ItemView"/></ScrollViewer>
           </DockPanel>
-          <ScrollViewer x:Name="CreditsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-            <StackPanel VerticalAlignment="Center" Margin="14,8">
-              <Image Source="guima-logo.png" Width="60" Height="60" HorizontalAlignment="Center" Margin="0,0,0,3" RenderOptions.BitmapScalingMode="HighQuality"/>
-              <TextBlock x:Name="GuimaLabel" Style="{StaticResource Small}" HorizontalAlignment="Center" Margin="0,0,0,4"/>
-              <Button x:Name="GuimaButton" Style="{StaticResource Main}" HorizontalAlignment="Center" FontSize="12" Height="26" Padding="12,0" Margin="0,0,0,12"/>
-              <TextBlock x:Name="VersionLabel" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Dim}" HorizontalAlignment="Center" Margin="0,0,0,10"/>
-              <TextBlock x:Name="AuthorLabel" Style="{StaticResource Small}" HorizontalAlignment="Center"/>
-              <TextBlock x:Name="CreditsAuthor" Text="Eluedes" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource Soft}" HorizontalAlignment="Center" Margin="0,0,0,8"/>
-              <TextBlock x:Name="SourceLabel" Style="{StaticResource Small}" HorizontalAlignment="Center"/>
-              <TextBlock x:Name="CreditsSource" Text="NinScroll" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource Soft}" HorizontalAlignment="Center"/>
-              <TextBlock x:Name="DataDate" Style="{StaticResource Small}" HorizontalAlignment="Center" TextAlignment="Center"/>
-              <Border Background="{StaticResource Band}" CornerRadius="2" Padding="10,7" Margin="0,10"><TextBlock x:Name="Disclaimer" FontSize="13" TextWrapping="Wrap" TextAlignment="Center"/></Border>
-              <Button x:Name="CreditsClose" Style="{StaticResource Main}" HorizontalAlignment="Center"/>
-            </StackPanel>
-          </ScrollViewer>
+          <DockPanel x:Name="CreditsPage" Visibility="Collapsed">
+            <!-- Voltar fica fixo no rodape, sempre visivel; o resto rola quando a janela e baixa. -->
+            <Button x:Name="CreditsClose" DockPanel.Dock="Bottom" Style="{StaticResource Main}" HorizontalAlignment="Center" Margin="0,8,0,8"/>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel VerticalAlignment="Center" Margin="14,8">
+                <Image Source="guima-logo.png" Width="56" Height="56" HorizontalAlignment="Center" Margin="0,0,0,3" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <TextBlock x:Name="GuimaLabel" Style="{StaticResource Small}" HorizontalAlignment="Center" Margin="0,0,0,4"/>
+                <Button x:Name="GuimaButton" Style="{StaticResource Main}" HorizontalAlignment="Center" FontSize="12" Height="26" Padding="12,0" Margin="0,0,0,12"/>
+                <TextBlock x:Name="VersionLabel" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Dim}" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                <TextBlock x:Name="AuthorLabel" Style="{StaticResource Small}" HorizontalAlignment="Center"/>
+                <TextBlock x:Name="CreditsAuthor" Text="Eluedes" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource Soft}" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                <TextBlock x:Name="SourceLabel" Style="{StaticResource Small}" HorizontalAlignment="Center"/>
+                <TextBlock x:Name="CreditsSource" Text="NinScroll" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource Soft}" HorizontalAlignment="Center"/>
+                <TextBlock x:Name="DataDate" Style="{StaticResource Small}" HorizontalAlignment="Center" TextAlignment="Center"/>
+                <Border Background="{StaticResource Band}" CornerRadius="2" Padding="10,7" Margin="0,10"><TextBlock x:Name="Disclaimer" FontSize="13" TextWrapping="Wrap" TextAlignment="Center"/></Border>
+              </StackPanel>
+            </ScrollViewer>
+          </DockPanel>
           <ScrollViewer x:Name="ConfigPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="12,8">
               <TextBlock x:Name="ConfigSoundLabel" FontWeight="SemiBold" Foreground="{StaticResource Soft}"/>
