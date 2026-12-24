@@ -90,6 +90,11 @@
                 <Slider x:Name="VolumeSlider" Minimum="5" Maximum="100" LargeChange="10" VerticalAlignment="Center" Margin="0,0,8,0"/>
               </DockPanel>
               <UniformGrid x:Name="SoundChoices" Rows="1" Margin="0,4,0,6"/>
+
+              <!-- Idioma logo apos o som: fica visivel sem rolar numa janela baixa. -->
+              <TextBlock x:Name="ConfigLangLabel" FontWeight="SemiBold" Foreground="{StaticResource Soft}"/>
+              <UniformGrid x:Name="LangChoices" Rows="1" Margin="0,4,0,10"/>
+
               <DockPanel Margin="0,0,0,2">
                 <Button x:Name="VoiceSwitch" DockPanel.Dock="Right" Style="{StaticResource Main}" FontSize="12" MinWidth="76" Height="26" Padding="8,0"/>
                 <TextBlock x:Name="VoiceLabel" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="0,0,6,0"/>
@@ -109,9 +114,6 @@
                 <Button x:Name="VoiceNameOnlySwitch" DockPanel.Dock="Right" Style="{StaticResource Choice}" FontSize="12" MinWidth="70" Height="24" Padding="8,0" AutomationProperties.AutomationId="VoiceNameOnlySwitch"/>
                 <TextBlock x:Name="VoiceNameOnlyLabel" Style="{StaticResource Small}" VerticalAlignment="Center"/>
               </DockPanel>
-
-              <TextBlock x:Name="ConfigLangLabel" FontWeight="SemiBold" Foreground="{StaticResource Soft}"/>
-              <UniformGrid x:Name="LangChoices" Rows="1" Margin="0,4,0,12"/>
 
               <TextBlock x:Name="ConfigHotkeyLabel" FontWeight="SemiBold" Foreground="{StaticResource Soft}"/>
               <TextBlock x:Name="HotkeyHelp" Style="{StaticResource Small}" Margin="0,2,0,5"/>
