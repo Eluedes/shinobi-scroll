@@ -78,10 +78,12 @@
                 <Slider x:Name="VolumeSlider" Minimum="5" Maximum="100" LargeChange="10" VerticalAlignment="Center" Margin="0,0,8,0"/>
               </DockPanel>
               <UniformGrid x:Name="SoundChoices" Rows="1" Margin="0,4,0,6"/>
-              <DockPanel Margin="0,0,0,12">
+              <DockPanel Margin="0,0,0,2">
                 <Button x:Name="VoiceSwitch" DockPanel.Dock="Right" Style="{StaticResource Main}" FontSize="12" MinWidth="76" Height="26" Padding="8,0"/>
                 <TextBlock x:Name="VoiceLabel" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="0,0,6,0"/>
               </DockPanel>
+              <TextBlock x:Name="VoiceStyleLabel" Style="{StaticResource Small}" Foreground="{StaticResource Soft}" Margin="0,2,0,2"/>
+              <UniformGrid x:Name="VoiceChoices" Rows="1" Margin="0,0,0,12"/>
 
               <TextBlock x:Name="ConfigLangLabel" FontWeight="SemiBold" Foreground="{StaticResource Soft}"/>
               <UniformGrid x:Name="LangChoices" Rows="1" Margin="0,4,0,12"/>

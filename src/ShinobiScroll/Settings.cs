@@ -18,6 +18,8 @@ public sealed class Settings
     [DataMember] public bool Sound = true;
     /// <summary>Aviso falado a 20s e a 10s do nascimento. Vazio (configurações antigas) começa ligado.</summary>
     [DataMember] public bool? Voice;
+    /// <summary>Estilo da voz gravada: "feminina" ou "masculina".</summary>
+    [DataMember] public string? VoiceStyle;
     /// <summary>Um dos nomes de Sounds.All. Vazio usa o primeiro.</summary>
     [DataMember] public string? Chime;
     /// <summary>De 0 a 100. Vazio em configurações salvas antes de o volume existir.</summary>

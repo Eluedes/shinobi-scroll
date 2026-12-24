@@ -49,7 +49,8 @@ public partial class MainWindow : Window
         VolumeSlider.Value = settings.Volume ??= 70;
         ConfigButton.Click += (_, _) => ShowConfig(ConfigPage.Visibility != Visibility.Visible);
         SoundSwitch.Click += (_, _) => { settings.Sound = !settings.Sound; ShowSound(); Save(); TrySound(); };
-        VoiceSwitch.Click += (_, _) => { settings.Voice = !(settings.Voice ?? true); ShowSound(); Save(); };
+        VoiceSwitch.Click += (_, _) => { settings.Voice = !(settings.Voice ?? true); ShowSound(); Save(); if (settings.Voice ?? true) Vozes.Prepare(); };
+        if (settings.Voice ?? true) Vozes.Prepare(); // baixa/importa o pacote de áudios cedo, sem travar o 1º aviso
         VolumeSlider.ValueChanged += (_, _) => { settings.Volume = VolumeSlider.Value; ShowVolume(); };
         VolumeSlider.PreviewMouseLeftButtonUp += (_, _) => { Save(); TrySound(); };
         HotkeyButton.Click += (_, _) => StartCaptureHotkey();
@@ -228,7 +229,7 @@ public partial class MainWindow : Window
         }
     }
 
-    void SayIn(string id, int seconds)
+    async void SayIn(string id, int seconds)
     {
         if (catalog?.Boss(id) is not { } boss) return;
         // Frases mais humanas: um aviso ao longe (20s) e um lembrete próximo (10s), com pausas naturais.
@@ -239,7 +240,13 @@ public partial class MainWindow : Window
             : L.T($"Prepara, que o {boss.Name} renasce em {seconds} segundos.",
                   $"Get ready, {boss.Name} respawns in {seconds} seconds.",
                   $"Prepárate, el {boss.Name} reaparece en {seconds} segundos.");
-        Voice.Say(text, L.Current, settings.Volume ?? 70);
+        // Áudios gravados e protegidos (ver Vozes): toca o nome do boss e depois a frase do aviso, decifrando
+        // cada clipe num arquivo temporário. Faltando algum, cai para a voz do Windows com o texto acima.
+        string style = settings.VoiceStyle == "masculina" ? "masculina" : "feminina";
+        string? nome = await Vozes.Clip(style, L.Current, id + ".mp3");
+        string? aviso = await Vozes.Clip(style, L.Current, $"aviso-{seconds}.mp3");
+        if (nome != null && aviso != null) Voice.PlayTemp(new[] { nome, aviso }, settings.Volume ?? 70);
+        else { Vozes.Discard(nome); Vozes.Discard(aviso); Voice.Say(text, L.Current, settings.Volume ?? 70); }
     }
 
     void ShowSound()
@@ -248,6 +255,29 @@ public partial class MainWindow : Window
         SoundSwitch.Content = settings.Sound ? L.T("Desligar", "Turn off", "Apagar") : L.T("Ligar", "Turn on", "Encender");
         VoiceLabel.Text = L.T("Aviso por voz (20s e 10s antes)", "Voice alert (20s and 10s before)", "Aviso por voz (20s y 10s antes)");
         VoiceSwitch.Content = (settings.Voice ?? true) ? L.T("Desligar", "Turn off", "Apagar") : L.T("Ligar", "Turn on", "Encender");
+        VoiceStyleLabel.Text = L.T("Estilo da voz", "Voice style", "Estilo de voz");
+        VoiceChoices.Children.Clear();
+        string style = settings.VoiceStyle == "masculina" ? "masculina" : "feminina";
+        foreach (var (id, name) in new[] {
+            ("feminina", L.T("Feminina", "Female", "Femenina")),
+            ("masculina", L.T("Masculina", "Male", "Masculina")) })
+        {
+            var b = new Button { Style = Look(id == style ? "Main" : "Choice"), Content = name, FontSize = 12, Height = 24, Padding = new(0), Margin = new(2, 0, 2, 0) };
+            AutomationProperties.SetAutomationId(b, "voz-" + id);
+            b.Click += async (_, _) =>
+            {
+                settings.VoiceStyle = id; settings.Voice = true; ShowSound(); Save();
+                // Toca uma amostra na hora (nome de um boss + a frase de 20s), para ouvir a voz escolhida.
+                if (catalog?.Bosses.FirstOrDefault() is { } sample)
+                {
+                    string? n = await Vozes.Clip(id, L.Current, sample.Id + ".mp3");
+                    string? a = await Vozes.Clip(id, L.Current, "aviso-20.mp3");
+                    if (n != null && a != null) Voice.PlayTemp(new[] { n, a }, settings.Volume ?? 70);
+                    else { Vozes.Discard(n); Vozes.Discard(a); }
+                }
+            };
+            VoiceChoices.Children.Add(b);
+        }
         VolumeLabel.Text = L.T("Volume", "Volume", "Volumen");
         Label(VolumeSlider, L.T("Volume do aviso", "Alert volume", "Volumen del aviso"));
         ShowVolume();

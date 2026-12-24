@@ -142,6 +142,7 @@ public sealed class Catalog
     public int BossCount => bosses.Count;
     public IEnumerable<Entry> Monsters => monsters.Select(m => m.Entry);
     public IEnumerable<Entry> Items => items.Select(i => i.Entry);
+    public IEnumerable<Entry> Bosses => bosses.Select(b => b.Entry);
     public Entry? Boss(string id) => bosses.FirstOrDefault(b => b.Entry.Id == id).Entry;
     public List<Entry> SearchItems(string text, int limit = 30) => Search(items, text, limit);
     public List<Entry> SearchMonsters(string text, int limit = 30) => Search(monsters, text, limit);
