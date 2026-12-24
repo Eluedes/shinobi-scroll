@@ -1,55 +1,57 @@
 # Shinobi Scroll
 
-Timer de bosses e busca de itens para o [Nin Online](https://www.ninonline.com), numa janela transparente por cima do jogo. Projeto independente, de fã para fã, sem vínculo com o Nin Online nem com o NinScroll.
+A boss timer and item search for [Nin Online](https://www.ninonline.com), in a transparent window on top of the game. An independent, fan-made project, not affiliated with Nin Online or NinScroll.
 
-Os dados vêm do [NinScroll](https://ninscroll.app), de [Maiq](https://maiq.dev).
+Data comes from [NinScroll](https://ninscroll.app), by [Maiq](https://maiq.dev).
 
-## Recursos
+## Features
 
-- **Timer de bosses** — marque a morte com um clique ou atalho e acompanhe o renascimento.
-- **Avisos** — som e voz gravada (feminina ou masculina) avisam 20 e 10 segundos antes de o boss nascer.
-- **Balão na bandeja** — minimize para a bandeja e um balão aparece sobre o jogo quando o boss está perto de nascer.
-- **Busca** — monstros e itens com drops, chance, mapa, craft e lojas. O nome do mapa abre o local no NinScroll.
-- **Três idiomas** — português, inglês e espanhol.
-- **Janela transparente** e ajustável, por cima do jogo em janela ou em tela cheia sem borda.
+- **Boss timer** — mark a kill with one click or a hotkey and track the respawn.
+- **Warnings** — sound and recorded voice (female or male) warn you 20 and 10 seconds before a boss spawns.
+- **Tray notification** — minimize to the tray and a balloon pops up over the game when a boss is about to spawn.
+- **Search** — monsters and items with drops, drop chance, map, craft and shops. The map name opens the location on NinScroll.
+- **Three languages** — English, Portuguese and Spanish.
+- **Transparent, adjustable window** on top of the game, in windowed or borderless fullscreen mode.
 
-## Como usar
+## How to use
 
-1. Baixe o `ShinobiScroll.exe` na [última versão](../../releases) e execute. Não precisa instalar e funciona no Windows 10 e 11.
-2. Abra o Nin Online: a janela aparece sozinha por cima do jogo.
-3. Na aba **Bosses**, adicione um boss e clique em **Matei** (ou use o atalho) quando ele morrer.
-4. Nas abas **Monstros** e **Itens**, pesquise para ver drops, mapas, craft e lojas.
-5. No botão de **engrenagem**, ajuste som, voz (estilo feminino ou masculino), idioma e atalho.
+1. Download `ShinobiScroll.exe` from the [latest release](../../releases) and run it. No install needed; works on Windows 10 and 11.
+2. Open Nin Online: the window appears on top of the game by itself.
+3. On the **Bosses** tab, add a boss and mark the kill (button or hotkey) when it dies.
+4. On the **Monsters** and **Items** tabs, search to see drops, maps, craft and shops.
+5. From the **gear** button, adjust sound, voice (female or male style), language and hotkey.
 
-## Privacidade
+## Privacy
 
-O Shinobi Scroll não interfere no jogo:
+Shinobi Scroll does not interfere with the game:
 
-- Nada começa sozinho: o tempo só conta quando você marca a morte.
-- Para saber se o jogo está aberto, apenas verifica os títulos das janelas abertas. Não lê a tela, a memória nem os arquivos do jogo, e não envia teclas nem cliques.
-- Só acessa o `ninscroll.app`, para baixar o catálogo e as imagens. Nada é enviado.
-- A lista de bosses e as preferências ficam só no seu computador.
+- Nothing starts on its own: the timer only counts when you mark a kill.
+- To know whether the game is open, it only checks the titles of open windows. It does not read the game's screen, memory or files, and it sends no keystrokes or clicks.
+- It only connects to `ninscroll.app`, to download the catalog and images. Nothing is sent.
+- Your boss list and preferences stay only on your computer.
 
-As regras e os Termos de Uso do Nin Online não mencionam timers externos; só a equipe do jogo pode confirmar que é permitido.
+Nin Online support confirmed that this kind of overlay — manually started timers, no screen or memory reading, no automation, no input sent — is acceptable to share with players.
 
-## Compilar
+## Build it yourself
 
-Requer o [.NET SDK](https://dotnet.microsoft.com/download).
+Requires the [.NET SDK](https://dotnet.microsoft.com/download).
 
 ```
 dotnet publish src/ShinobiScroll/ShinobiScroll.csproj -c Release -o publish
 ```
 
-O executável sai em `publish/ShinobiScroll.exe`. Cada Pull Request gera uma prévia no Releases; as versões finais saem nas tags `v*`.
+The executable is produced at `publish/ShinobiScroll.exe`. Final versions are published under `v*` tags.
 
-## Créditos
+The recorded-voice pack is not stored in the repository; the program downloads it on first run from the release. If it can't, it falls back to the Windows voice.
 
-Criado por **Eluedes**. Dados e imagens de bosses, monstros e itens: [NinScroll](https://ninscroll.app). A moldura, os botões e os ícones são desenhados no próprio código, no estilo do jogo — nenhuma imagem extraída do jogo entra no programa.
+## Credits
 
-## Licença
+Created by **Eluedes**. Boss, monster and item data and images: [NinScroll](https://ninscroll.app). The frame, buttons and icons are drawn in code, in the game's style — no images extracted from the game are included.
 
-Código sob [CC BY-NC-SA 4.0](LICENSE): uso não comercial, mantendo os créditos; quem alterar e distribuir deve manter a mesma licença.
+## License
 
-O programa é oferecido "como está", sem garantias. Se alguém modificar ou usar este código para burlar as regras, os Termos de Uso ou a licença do Nin Online, a responsabilidade é dessa pessoa; Eluedes não se responsabiliza e não tem vínculo com quem o faça.
+Code under [CC BY-NC-SA 4.0](LICENSE): non-commercial use, keeping the credits; anyone who modifies and distributes it must keep the same license.
 
-Os dados, nomes e imagens de bosses, monstros e itens pertencem ao Nin Online e ao [NinScroll](https://ninscroll.app).
+The program is provided "as is", without warranty. If anyone modifies or uses this code to break the rules, Terms of Use or license of Nin Online, that is their responsibility; Eluedes is not responsible and has no connection to anyone who does so.
+
+Boss, monster and item data, names and images belong to Nin Online and [NinScroll](https://ninscroll.app).
