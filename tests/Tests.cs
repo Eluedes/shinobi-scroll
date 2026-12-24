@@ -50,8 +50,8 @@ public class CatalogTests
         Assert.Equal(["O que dropa", "Onde fica"], s.Select(x => x.Title));
         Assert.Equal(("Casulo", "20%", "cocoon"), (s[0].Lines[0].Title, s[0].Lines[0].Right, s[0].Lines[0].Item!.Id)); // o mais fácil primeiro
         Assert.NotEmpty(s[1].Lines);
-        // O mapa em "Onde fica" vira link: carrega o slug do lugar (independe do idioma), que vira a URL no ninscroll.
-        Assert.Contains(s[1].Lines, l => l.Map == "leaf-village-southern-outskirts");
+        // O mapa em "Onde fica" vira link: slug do lugar + número do mapa (gameId), que viram a URL direta no ninscroll.
+        Assert.Contains(s[1].Lines, l => l.Map == "leaf-village-southern-outskirts" && l.MapId == "15");
         Assert.All(s[1].Lines, l => Assert.NotEqual("", l.Title)); // o link mostra o nome do mapa
         // Boss também aparece aqui, e a linha "Quem dropa" do item abre o monstro.
         Assert.StartsWith("Boss · Nível 40", Data.Detail(Data.SearchMonsters("gafuki")[0]));

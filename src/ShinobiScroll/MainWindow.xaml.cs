@@ -618,7 +618,7 @@ public partial class MainWindow : Window
             foreach (var l in s.Lines)
                 f.View.Children.Add(
                     l.Item is { } other ? Row(other, l.Title, l.Detail, l.Right, () => Open(f, other))
-                    : l.Map != "" ? MapRow(l.Title, l.Map)
+                    : l.Map != "" ? MapRow(l.Title, l.Map, l.MapId)
                     : new Border { Padding = new(8, 5, 8, 5), BorderBrush = Paint("Line"), BorderThickness = new(0, 0, 0, 1), Child = Columns(null, Lines(l.Title, l.Detail, 0), Right(l.Right)) });
         }
         if (sections.Count == 0) f.View.Children.Add(Text(L.T("O NinScroll ainda não informa de onde vem este item.", "NinScroll does not list where this item comes from yet.", "NinScroll todavía no indica de dónde sale este objeto."), 10));
@@ -646,8 +646,8 @@ public partial class MainWindow : Window
         return b;
     }
 
-    /// <summary>Linha de mapa clicável: abre o lugar no ninscroll.app. "slug" é o Id do lugar (ex.: iron-forest).</summary>
-    Button MapRow(string name, string slug)
+    /// <summary>Linha de mapa clicável: abre o lugar no ninscroll.app. "slug" é o Id do lugar (ex.: iron-forest) e "mapId" é o número do mapa.</summary>
+    Button MapRow(string name, string slug, string mapId = "")
     {
         var text = new TextBlock { Text = name, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Foreground = Paint("Soft"), TextDecorations = TextDecorations.Underline };
         var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new(8, 0, 8, 0), Children = { text } };
@@ -662,13 +662,16 @@ public partial class MainWindow : Window
         };
         AutomationProperties.SetName(b, name);
         AutomationProperties.SetAutomationId(b, "map-" + slug);
-        b.Click += (_, _) => OpenMap(slug);
+        b.Click += (_, _) => OpenMap(slug, mapId);
         return b;
     }
 
-    static void OpenMap(string slug)
+    static void OpenMap(string slug, string mapId = "")
     {
-        try { Process.Start(new ProcessStartInfo("https://ninscroll.app/map/places/" + Uri.EscapeDataString(slug)) { UseShellExecute = true }); }
+        // O ninscroll aponta direto para o local com /map/places/<slug>/<número do mapa>; sem o número, cai só na busca.
+        string url = "https://ninscroll.app/map/places/" + Uri.EscapeDataString(slug);
+        if (mapId != "") url += "/" + Uri.EscapeDataString(mapId);
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
         catch (Exception) { } // sem navegador ou link inválido: não faz nada
     }
 
