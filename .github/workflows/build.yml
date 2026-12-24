@@ -65,10 +65,23 @@ jobs:
           TAG: ${{ github.ref_name }}
         shell: pwsh
         run: |
-          # Título limpo (sem o "v", que já aparece na etiqueta da tag) e notas da versão.
-          # As notas vêm de RELEASES/<tag>.md (ex.: RELEASES/v1.0.0.md); sem esse arquivo, usa RELEASES/_padrao.md.
+          # Título limpo (sem o "v", que já aparece na etiqueta da tag). O Release sai em rascunho com uma
+          # descrição base; edite o rascunho no GitHub para listar as novidades antes de publicar.
           $tag = $env:TAG
           $name = "Shinobi Scroll " + ($tag -replace '^v', '')
-          $notesFile = "RELEASES/$tag.md"
-          if (-not (Test-Path $notesFile)) { $notesFile = "RELEASES/_padrao.md" }
-          gh release create $tag ShinobiScroll.zip publish/ShinobiScroll.exe publish/SHA256.txt --draft --title $name --notes-file $notesFile
+          $notes = @"
+          Timer de bosses e busca de itens para o Nin Online, numa janela transparente por cima do jogo.
+
+          ## Como instalar
+          1. Baixe o **ShinobiScroll.zip** em *Assets* e extraia a pasta.
+          2. Abra **Shinobi Scroll\ShinobiScroll.exe** (não precisa instalar; Windows 10 e 11).
+          3. Abra o Nin Online — a janela aparece sozinha por cima do jogo.
+
+          ## Aviso do Windows (SmartScreen)
+          O **.exe não tem assinatura digital**, então o Windows pode mostrar um alerta ("O Windows protegeu o seu PC"). Clique em **Mais informações → Executar assim mesmo**. Para conferir o arquivo, compare o hash do **SHA256.txt**.
+
+          _Edite esta descrição antes de publicar para listar as novidades e correções desta versão._
+
+          Dados e imagens: [NinScroll](https://ninscroll.app). Projeto de fã, sem vínculo oficial com o Nin Online.
+          "@
+          gh release create $tag ShinobiScroll.zip publish/ShinobiScroll.exe publish/SHA256.txt --draft --title $name --notes $notes
