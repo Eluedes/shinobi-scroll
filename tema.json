@@ -1,6 +1,6 @@
 {
   "temas": [
     { "nome": "Natal",      "cor": "#D64541", "neve": true,  "emoji": "❄",  "de": "2026-12-01", "ate": "2026-12-30" },
-    { "nome": "Feliz 2027", "cor": "#C9A227", "fogos": true, "emoji": "🎉", "de": "2026-12-31", "ate": "2027-01-" }
+    { "nome": "Feliz 2027", "cor": "#C9A227", "fogos": true, "emoji": "🎉", "de": "2026-12-31", "ate": "2027-01-02" }
   ]
 }
