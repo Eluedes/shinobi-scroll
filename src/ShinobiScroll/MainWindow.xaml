@@ -13,6 +13,7 @@
         <DockPanel Margin="7,0,6,0">
           <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource Square}"><Path Style="{StaticResource Stroke}" Data="M0,0 L8,8 M8,0 L0,8"/></Button>
           <Button x:Name="CompactButton" DockPanel.Dock="Right" Style="{StaticResource Square}"><Path x:Name="CompactIcon" Style="{StaticResource Stroke}"/></Button>
+          <Button x:Name="TrayButton" DockPanel.Dock="Right" Style="{StaticResource Square}" AutomationProperties.AutomationId="TrayButton"><Path Style="{StaticResource Stroke}" Data="M0,4 H8"/></Button>
           <Image Source="icone.ico" Width="20" Height="20" VerticalAlignment="Center"/>
           <TextBlock Text="{StaticResource AppName}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="7,0,4,1" TextTrimming="CharacterEllipsis"><TextBlock.Effect><DropShadowEffect ShadowDepth="1" BlurRadius="3" Opacity=".9"/></TextBlock.Effect></TextBlock>
         </DockPanel>

@@ -22,6 +22,12 @@ public partial class MainWindow : Window
     Tab showing;
     DateTime? published;   // versão dos dados do NinScroll que está na tela
 
+    bool inTray;                 // minimizado para a bandeja (ao lado do relógio)
+    public bool InTray => inTray; // enquanto true, o App não reabre a janela sozinho
+    System.Windows.Forms.NotifyIcon? tray;
+    Balloon? balloon;            // balão de aviso que aparece sobre o jogo
+    string balloonId = "";       // boss que o balão está mostrando agora
+
     bool loading = true;
     string loadError = "";
 
@@ -56,6 +62,7 @@ public partial class MainWindow : Window
         var ver = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
         VersionLabel.Text = "Shinobi Scroll v" + ver!.Major + "." + ver.Minor;
         CompactButton.Click += (_, _) => { settings.Compact = !settings.Compact; ShowCompact(); Save(); };
+        TrayButton.Click += (_, _) => HideToTray();
         BossesTab.Click += (_, _) => ShowTab(Tab.Bosses);
         MonstersTab.Click += (_, _) => ShowTab(Tab.Monsters);
         ItemsTab.Click += (_, _) => ShowTab(Tab.Items);
@@ -80,7 +87,7 @@ public partial class MainWindow : Window
         };
         Deactivated += (_, _) => Native.CanTakeFocus(this, false);
         SizeChanged += (_, _) => { if (!settings.Compact) fullHeight = Height; };
-        Closed += (_, _) => Save();
+        Closed += (_, _) => { Save(); tray?.Dispose(); balloon?.Close(); };
         Loaded += async (_, _) => await LoadCatalog();
 
         ShowTab(Tab.Bosses);
@@ -91,8 +98,9 @@ public partial class MainWindow : Window
         tick.Tick += (_, _) =>
         {
             var now = DateTime.UtcNow;
-            if (timers.TakeSpawned(now) && IsVisible) TrySound();
+            if (timers.TakeSpawned(now) && (IsVisible || inTray)) TrySound();
             AnnounceVoice(now);
+            UpdateBalloon(now);
             DrawClocks();
             if (n++ % 8 == 0 && IsVisible) Native.KeepOnTop(this); // alguns jogos se colocam na frente ao ganhar o foco
         };
@@ -110,6 +118,89 @@ public partial class MainWindow : Window
         Left = visible ? settings.X : SystemParameters.WorkArea.Right - Width - 20;
         Top = visible ? settings.Y : SystemParameters.WorkArea.Top + 120;
     }
+
+    // ---------- bandeja e balão ----------
+    void EnsureTray()
+    {
+        if (tray != null) return;
+        tray = new System.Windows.Forms.NotifyIcon { Text = "Shinobi Scroll", Visible = false };
+        try
+        {
+            using var s = Application.GetResourceStream(new Uri("icone.ico", UriKind.Relative))?.Stream;
+            tray.Icon = s != null ? new System.Drawing.Icon(s) : System.Drawing.SystemIcons.Application;
+        }
+        catch (Exception) { tray.Icon = System.Drawing.SystemIcons.Application; }
+        tray.MouseClick += (_, e) => { if (e.Button == System.Windows.Forms.MouseButtons.Left) RestoreFromTray(); };
+        var menu = new System.Windows.Forms.ContextMenuStrip();
+        menu.Items.Add(L.T("Abrir", "Open", "Abrir"), null, (_, _) => RestoreFromTray());
+        menu.Items.Add(L.T("Sair", "Quit", "Salir"), null, (_, _) => ExitApp());
+        tray.ContextMenuStrip = menu;
+    }
+
+    /// <summary>Esconde a janela e deixa só o ícone na bandeja. Os tempos continuam contando.</summary>
+    void HideToTray()
+    {
+        EnsureTray();
+        inTray = true;
+        tray!.Text = L.T("Shinobi Scroll — clique para abrir", "Shinobi Scroll — click to open", "Shinobi Scroll — clic para abrir");
+        tray.Visible = true;
+        Hide();
+    }
+
+    /// <summary>Volta da bandeja: fecha o balão, some o ícone e mostra a janela de novo.</summary>
+    public void RestoreFromTray()
+    {
+        inTray = false;
+        balloon?.Hide();
+        balloonId = "";
+        if (tray != null) tray.Visible = false;
+        Show();
+        Native.KeepOnTop(this);
+    }
+
+    void ExitApp()
+    {
+        if (tray != null) { tray.Visible = false; tray.Dispose(); tray = null; }
+        balloon?.Close();
+        Application.Current.Shutdown();
+    }
+
+    /// <summary>Na bandeja, mostra um balão sobre o jogo para o boss mais perto de nascer (dentro de 40s). Só um por vez.</summary>
+    void UpdateBalloon(DateTime now)
+    {
+        const int WindowSeconds = 40;
+        BossTimer? next = inTray && catalog != null
+            ? timers.Ordered(now).FirstOrDefault(t => t.SpawnsUtc is { } at && at > now && (at - now).TotalSeconds <= WindowSeconds)
+            : null;
+        if (next == null) { balloon?.Hide(); balloonId = ""; return; }
+
+        balloon ??= NewBalloon();
+        if (balloonId != next.Id)
+        {
+            balloonId = next.Id;
+            var boss = catalog!.Boss(next.Id);
+            balloon.SetBoss(boss?.Name ?? next.Id);
+            balloon.SetImage(null);
+            if (boss != null) FillBalloonImage(boss);
+        }
+        balloon.SetTime(BossTimers.Clock(next, now).Text);
+        if (!balloon.IsVisible) balloon.Show();
+        balloon.Place();
+    }
+
+    Balloon NewBalloon()
+    {
+        var b = new Balloon();
+        b.Clicked += RestoreFromTray;
+        return b;
+    }
+
+    async void FillBalloonImage(Entry boss)
+    {
+        string wanted = boss.Id;
+        var img = await Site.Picture(boss);
+        if (balloon != null && balloonId == wanted) balloon.SetImage(img);
+    }
     void PaintBack()
     {
         double a = settings.Background / 100;
@@ -125,7 +216,7 @@ public partial class MainWindow : Window
     /// <summary>Avisa por voz a 20s e a 10s de cada nascimento, uma vez cada. Ao marcar o boss de novo, recomeça.</summary>
     void AnnounceVoice(DateTime now)
     {
-        if (!(settings.Voice ?? true) || !IsVisible || catalog == null) return;
+        if (!(settings.Voice ?? true) || !(IsVisible || inTray) || catalog == null) return;
         foreach (var t in timers.List)
         {
             if (t.SpawnsUtc is not { } at) { voiceSaid.Remove(t.Id); continue; }
@@ -140,7 +231,15 @@ public partial class MainWindow : Window
     void SayIn(string id, int seconds)
     {
         if (catalog?.Boss(id) is not { } boss) return;
-        Voice.Say(L.T($"{boss.Name} nasce em {seconds} segundos", $"{boss.Name} spawns in {seconds} seconds", $"{boss.Name} aparece en {seconds} segundos"), L.Current, settings.Volume ?? 70);
+        // Frases mais humanas: um aviso ao longe (20s) e um lembrete próximo (10s), com pausas naturais.
+        string text = seconds > 10
+            ? L.T($"Fica de olho. O {boss.Name} vai renascer em {seconds} segundos.",
+                  $"Heads up. {boss.Name} is about to respawn in {seconds} seconds.",
+                  $"Atento. El {boss.Name} va a reaparecer en {seconds} segundos.")
+            : L.T($"Prepara, que o {boss.Name} renasce em {seconds} segundos.",
+                  $"Get ready, {boss.Name} respawns in {seconds} seconds.",
+                  $"Prepárate, el {boss.Name} reaparece en {seconds} segundos.");
+        Voice.Say(text, L.Current, settings.Volume ?? 70);
     }
 
     void ShowSound()
@@ -284,6 +383,7 @@ public partial class MainWindow : Window
         SiteButton.ToolTip = L.T("Abrir o site ninscroll.app no navegador", "Open ninscroll.app in the browser", "Abrir ninscroll.app en el navegador");
         Label(CreditsButton, L.T("Créditos", "Credits", "Créditos"));
         Label(CloseButton, L.T("Fechar", "Close", "Cerrar"));
+        Label(TrayButton, L.T("Minimizar para a bandeja", "Minimize to the tray", "Minimizar a la bandeja"));
         Label(CompactButton, settings.Compact ? L.T("Mostrar tudo", "Show everything", "Mostrar todo") : L.T("Mostrar só os tempos", "Show only the timers", "Mostrar solo los tiempos"));
         AuthorLabel.Text = L.T("Criador", "Creator", "Creador");
         SourceLabel.Text = L.T("Fontes", "Sources", "Fuentes");
@@ -369,7 +469,8 @@ public partial class MainWindow : Window
         bool c = settings.Compact;
         if (c) ShowTab(Tab.Bosses);
         foreach (UIElement e in new UIElement[] { BossSearch, BossFound, Footer, Tabs }) e.Visibility = c ? Visibility.Collapsed : Visibility.Visible;
-        CompactIcon.Data = Geometry.Parse(c ? "M0,4 H8 M4,0 V8" : "M0,4 H8");
+        // Seta que inverte: janela cheia -> para cima (recolher); compacta -> para baixo (expandir)
+        CompactIcon.Data = Geometry.Parse(c ? "M0,2 L4,6 L8,2" : "M0,6 L4,2 L8,6");
         Label(CompactButton, c ? L.T("Mostrar tudo", "Show everything", "Mostrar todo") : L.T("Mostrar só os tempos", "Show only the timers", "Mostrar solo los tiempos"));
         SizeToContent = c ? SizeToContent.Height : SizeToContent.Manual;
         if (!c) Height = fullHeight;
@@ -515,7 +616,9 @@ public partial class MainWindow : Window
         {
             f.View.Children.Add(new Border { Background = Paint("Band"), Padding = new(8, 4, 8, 4), Child = new TextBlock { Text = s.Title, FontWeight = FontWeights.SemiBold, Foreground = Paint("Soft") } });
             foreach (var l in s.Lines)
-                f.View.Children.Add(l.Item is { } other ? Row(other, l.Title, l.Detail, l.Right, () => Open(f, other))
+                f.View.Children.Add(
+                    l.Item is { } other ? Row(other, l.Title, l.Detail, l.Right, () => Open(f, other))
+                    : l.Map != "" ? MapRow(l.Title, l.Map, l.MapId)
                     : new Border { Padding = new(8, 5, 8, 5), BorderBrush = Paint("Line"), BorderThickness = new(0, 0, 0, 1), Child = Columns(null, Lines(l.Title, l.Detail, 0), Right(l.Right)) });
         }
         if (sections.Count == 0) f.View.Children.Add(Text(L.T("O NinScroll ainda não informa de onde vem este item.", "NinScroll does not list where this item comes from yet.", "NinScroll todavía no indica de dónde sale este objeto."), 10));
@@ -541,6 +644,35 @@ public partial class MainWindow : Window
         AutomationProperties.SetAutomationId(b, e.Id);
         b.Click += (_, _) => click();
         return b;
+    }
+
+    /// <summary>Linha de mapa clicável: abre o lugar no ninscroll.app. "slug" é o Id do lugar (ex.: iron-forest) e "mapId" é o número do mapa.</summary>
+    Button MapRow(string name, string slug, string mapId = "")
+    {
+        var text = new TextBlock { Text = name, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Foreground = Paint("Soft"), TextDecorations = TextDecorations.Underline };
+        var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new(8, 0, 8, 0), Children = { text } };
+        var b = new Button
+        {
+            Style = Look("Flat"),
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            BorderBrush = Paint("Line"),
+            BorderThickness = new(0, 0, 0, 1),
+            ToolTip = L.T("Abrir este mapa no ninscroll.app", "Open this map on ninscroll.app", "Abrir este mapa en ninscroll.app"),
+            Content = Columns(null, panel, null), // o texto dourado sublinhado já indica que é um link para o site
+        };
+        AutomationProperties.SetName(b, name);
+        AutomationProperties.SetAutomationId(b, "map-" + slug);
+        b.Click += (_, _) => OpenMap(slug, mapId);
+        return b;
+    }
+
+    static void OpenMap(string slug, string mapId = "")
+    {
+        // O ninscroll aponta direto para o local com /map/places/<slug>/<número do mapa>; sem o número, cai só na busca.
+        string url = "https://ninscroll.app/map/places/" + Uri.EscapeDataString(slug);
+        if (mapId != "") url += "/" + Uri.EscapeDataString(mapId);
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch (Exception) { } // sem navegador ou link inválido: não faz nada
     }
 
     static Grid Columns(UIElement? left, UIElement middle, UIElement? right)
