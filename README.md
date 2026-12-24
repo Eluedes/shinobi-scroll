@@ -7,7 +7,7 @@ Os dados vêm do [NinScroll](https://ninscroll.app), de [Maiq](https://maiq.dev)
 ## Recursos
 
 - **Timer de bosses** — marque a morte com um clique ou atalho e acompanhe o renascimento.
-- **Avisos** — som e voz (natural, quando o Windows tem vozes neurais) avisam antes de o boss nascer.
+- **Avisos** — som e voz gravada (feminina ou masculina) avisam 20 e 10 segundos antes de o boss nascer.
 - **Balão na bandeja** — minimize para a bandeja e um balão aparece sobre o jogo quando o boss está perto de nascer.
 - **Busca** — monstros e itens com drops, chance, mapa, craft e lojas. O nome do mapa abre o local no NinScroll.
 - **Três idiomas** — português, inglês e espanhol.
@@ -19,7 +19,7 @@ Os dados vêm do [NinScroll](https://ninscroll.app), de [Maiq](https://maiq.dev)
 2. Abra o Nin Online: a janela aparece sozinha por cima do jogo.
 3. Na aba **Bosses**, adicione um boss e clique em **Matei** (ou use o atalho) quando ele morrer.
 4. Nas abas **Monstros** e **Itens**, pesquise para ver drops, mapas, craft e lojas.
-5. No botão de **engrenagem**, ajuste som, voz, idioma e atalho.
+5. No botão de **engrenagem**, ajuste som, voz (estilo feminino ou masculino), idioma e atalho.
 
 ## Privacidade
 

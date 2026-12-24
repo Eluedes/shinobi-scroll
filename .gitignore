@@ -2,3 +2,6 @@ bin/
 obj/
 publish/
 *.user
+
+# pacote de áudios: vai como anexo do Release, nunca no Git
+vozes.pack

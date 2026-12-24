@@ -1,17 +1,17 @@
 using System.IO;
-using Windows.Media.SpeechSynthesis; // vozes naturais (neural) do Windows
+using Windows.Media.SpeechSynthesis; // voz clássica de reserva quando não há áudio gravado
 
 namespace ShinobiScroll;
 
 /// <summary>
-/// Fala um aviso curto antes de o boss nascer, com a voz do próprio Windows. Não lê nada da tela nem do jogo:
-/// só diz o texto que o programa manda. Tenta primeiro as vozes naturais (neural) do Windows, que soam mais
-/// humanas; se não houver nenhuma, usa a voz clássica. Sem nenhuma voz ou sem som, fica em silêncio.
+/// Dá voz aos avisos. O caminho principal são os áudios gravados (ver Vozes): toca arquivos temporários já
+/// decifrados e os apaga em seguida. Quando não há áudio (pacote ausente, idioma sem clipe), cai para a voz do
+/// próprio Windows com o texto do aviso. Não lê nada da tela nem do jogo: só diz o que o programa manda.
 /// </summary>
 static class Voice
 {
     static readonly object gate = new();
-    static System.Media.SoundPlayer? player;                 // toca a voz natural (WinRT gera um WAV)
+    static System.Media.SoundPlayer? player;                 // toca a voz do Windows (WinRT gera um WAV)
     static System.Speech.Synthesis.SpeechSynthesizer? sapi;  // voz clássica (SAPI), de reserva
     static readonly SpeechSynthesizer? natural = TryNatural();
     static string pickedFor = "";
@@ -19,7 +19,61 @@ static class Voice
     static SpeechSynthesizer? TryNatural()
     {
         try { return new SpeechSynthesizer(); }
-        catch (Exception) { return null; } // Windows sem suporte a voz neural: usa a clássica
+        catch (Exception) { return null; } // Windows sem suporte: usa a clássica
+    }
+
+    // --- Áudios gravados: toca arquivos temporários (já decifrados) e apaga cada um ao terminar. ---
+    static System.Windows.Media.MediaPlayer? clips; // toca os .mp3 temporários, em sequência
+    static readonly Queue<string> queue = new();    // temporários que ainda faltam tocar deste aviso
+    static string? playing;                         // temporário tocando agora, a apagar quando acabar
+
+    /// <summary>
+    /// Toca em sequência os arquivos temporários (nome do boss + a frase), apagando cada um assim que termina.
+    /// Um aviso novo corta o anterior. Os arquivos vêm decifrados de Vozes e não devem ser reusados.
+    /// </summary>
+    public static void PlayTemp(string[] files, double volume)
+    {
+        try
+        {
+            if (clips == null)
+            {
+                clips = new System.Windows.Media.MediaPlayer();
+                clips.MediaEnded += (_, _) => { FinishCurrent(); PlayNext(); };
+            }
+            Drain(); // corta e apaga o que estava tocando ou na fila
+            foreach (string f in files) queue.Enqueue(f);
+            clips.Volume = Math.Max(0, Math.Min(1, volume / 100.0));
+            PlayNext();
+        }
+        catch (Exception) { foreach (string f in files) TryDelete(f); } // sem áudio: ao menos não deixa lixo
+    }
+
+    static void PlayNext()
+    {
+        if (clips == null || queue.Count == 0) { playing = null; return; }
+        playing = queue.Dequeue();
+        clips.Open(new Uri(playing, UriKind.Absolute));
+        clips.Play();
+    }
+
+    static void FinishCurrent()
+    {
+        if (playing == null) return;
+        try { clips?.Close(); } catch (Exception) { } // libera o arquivo para poder apagar
+        TryDelete(playing);
+        playing = null;
+    }
+
+    static void Drain()
+    {
+        try { clips?.Stop(); } catch (Exception) { }
+        FinishCurrent();
+        while (queue.Count > 0) TryDelete(queue.Dequeue());
+    }
+
+    static void TryDelete(string? file)
+    {
+        try { if (file != null && File.Exists(file)) File.Delete(file); } catch (Exception) { }
     }
 
     public static void Say(string text, string language, double volume) => _ = SayAsync(text, language, volume);
@@ -45,7 +99,7 @@ static class Voice
                 }
                 return;
             }
-            catch (Exception) { } // qualquer falha na voz natural cai para a clássica
+            catch (Exception) { } // qualquer falha na voz do WinRT cai para a clássica
         }
         SayClassic(text, language, volume);
     }
