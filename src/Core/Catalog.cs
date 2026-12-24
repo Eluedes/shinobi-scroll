@@ -129,12 +129,24 @@ public sealed class Catalog
         monsters = [.. entries.Where(e => e.Category == "bestiary" && e.Group != "summons").Select(Keyed)];
     }
 
-    public static Catalog Load(Stream json)
+    public static Catalog Load(Stream json, bool withTest = false)
     {
         using var reader = JsonReaderWriterFactory.CreateJsonReader(json, XmlDictionaryReaderQuotas.Max);
         var entries = XElement.Load(reader).Element("entries")?.Elements("item").Select(x => new Entry(x)).ToList() ?? [];
-        return entries.Count > 0 ? new(entries) : throw new InvalidDataException("o catálogo do NinScroll veio vazio");
+        if (entries.Count == 0) throw new InvalidDataException("o catálogo do NinScroll veio vazio");
+        if (withTest) entries.Add(TestBoss());
+        return new(entries);
     }
+
+    // Boss de teste "Guima": entra SÓ quando pedido (um arquivo teste.txt ao lado do programa — ver Site). Renasce
+    // em 60s para testar rapidinho os avisos por voz, sem esperar o tempo real de um boss. Nunca vai para os jogadores.
+    static Entry TestBoss() => new(new XElement("item",
+        new XElement("id", "guima"),
+        new XElement("category", "bestiary"),
+        new XElement("group", "bosses"),
+        new XElement("rarity", "legendary"),
+        new XElement("name", new XElement("pt", "Guima"), new XElement("en", "Guima"), new XElement("es", "Guima")),
+        new XElement("stats", new XElement("respawnSeconds", "60"))));
     public static Dictionary<string, string> LoadImages(Stream json) =>
         (Dictionary<string, string>)new DataContractJsonSerializer(typeof(Dictionary<string, string>), new DataContractJsonSerializerSettings { UseSimpleDictionaryFormat = true }).ReadObject(json)!;
 

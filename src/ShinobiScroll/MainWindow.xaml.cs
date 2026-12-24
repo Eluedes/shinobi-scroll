@@ -4,6 +4,8 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using ShinobiScroll.Core;
 
@@ -18,6 +20,8 @@ public partial class MainWindow : Window
     readonly TextBlock bossHint = new() { Margin = new(10), TextWrapping = TextWrapping.Wrap };
     Catalog? catalog;
     double fullHeight;
+    bool snowStarted;
+    bool fogosStarted;
     enum Tab { Bosses, Monsters, Items }
     Tab showing;
     DateTime? published;   // versão dos dados do NinScroll que está na tela
@@ -36,6 +40,13 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        if (Tema.Emoji.Length > 0)
+            TitleText.Text = (string)FindResource("AppName") + "  " + Tema.Emoji; // enfeite do tema no título
+        if (Tema.Neve)
+            Loaded += (_, _) => StartSnow(); // neve caindo por cima da janela
+        if (Tema.Fogos)
+            Loaded += (_, _) => StartFogos(); // fogos de artifício subindo e estourando
+        UpdateBar.MouseLeftButtonUp += (_, _) => Atualizar.Instalar(); // clicar na barra "atualização disponível" atualiza
         L.Use(settings.Language);
         timers = new(settings.Bosses, settings.Selected);
         Width = settings.Width;
@@ -50,6 +61,9 @@ public partial class MainWindow : Window
         ConfigButton.Click += (_, _) => ShowConfig(ConfigPage.Visibility != Visibility.Visible);
         SoundSwitch.Click += (_, _) => { settings.Sound = !settings.Sound; ShowSound(); Save(); TrySound(); };
         VoiceSwitch.Click += (_, _) => { settings.Voice = !(settings.Voice ?? true); ShowSound(); Save(); if (settings.Voice ?? true) Vozes.Prepare(); };
+        VoiceEarlySwitch.Click += (_, _) => { settings.VoiceEarly = !(settings.VoiceEarly ?? true); ShowSound(); Save(); };
+        VoiceSpawnSwitch.Click += (_, _) => { settings.VoiceSpawn = !(settings.VoiceSpawn ?? true); ShowSound(); Save(); };
+        VoiceNameOnlySwitch.Click += (_, _) => { settings.VoiceNameOnly = !(settings.VoiceNameOnly ?? false); ShowSound(); Save(); };
         if (settings.Voice ?? true) Vozes.Prepare(); // baixa/importa o pacote de áudios cedo, sem travar o 1º aviso
         VolumeSlider.ValueChanged += (_, _) => { settings.Volume = VolumeSlider.Value; ShowVolume(); };
         VolumeSlider.PreviewMouseLeftButtonUp += (_, _) => { Save(); TrySound(); };
@@ -59,6 +73,7 @@ public partial class MainWindow : Window
         CreditsButton.Click += (_, _) => ShowCredits(CreditsPage.Visibility != Visibility.Visible);
         SiteButton.Click += (_, _) => Process.Start(new ProcessStartInfo("https://ninscroll.app/") { UseShellExecute = true });
         CreditsClose.Click += (_, _) => ShowCredits(false);
+        GuimaButton.Click += (_, _) => Process.Start(new ProcessStartInfo("https://guima.net") { UseShellExecute = true }); // site da Guima
         ConfigClose.Click += (_, _) => ShowConfig(false);
         var ver = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
         VersionLabel.Text = "Shinobi Scroll v" + ver!.Major + "." + ver.Minor;
@@ -99,7 +114,12 @@ public partial class MainWindow : Window
         tick.Tick += (_, _) =>
         {
             var now = DateTime.UtcNow;
-            if (timers.TakeSpawned(now) && (IsVisible || inTray)) TrySound();
+            // No instante do nascimento: se a voz está ligada (ela mesma anuncia "nasceu"), NÃO toca o barulho padrão
+            // — a voz entra no lugar do barulho, como o Rafael idealizou. TakeSpawned precisa ser chamado de qualquer
+            // jeito (marca o boss como já anunciado), por isso guardo o resultado antes de decidir pelo som.
+            bool nasceu = timers.TakeSpawned(now);
+            bool vozNoNascimento = (settings.Voice ?? true) && (settings.VoiceSpawn ?? true);
+            if (nasceu && (IsVisible || inTray) && !vozNoNascimento) TrySound();
             AnnounceVoice(now);
             UpdateBalloon(now);
             DrawClocks();
@@ -109,6 +129,29 @@ public partial class MainWindow : Window
         var news = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
         news.Tick += async (_, _) => { await LookForNews(); news.Interval = TimeSpan.FromMinutes(catalog == null ? 1 : 15); }; // sem dados, tenta de novo mais cedo
         news.Start();
+        // Procura atualização logo ao abrir (a busca é assíncrona e não trava a janela). Se houver versão nova,
+        // OnUpdateFound pergunta na hora e mostra a barra "atualização disponível". O pequeno atraso só deixa a
+        // janela aparecer antes da pergunta.
+        var upd = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
+        upd.Tick += (_, _) => { upd.Stop(); Atualizar.Procurar(OnUpdateFound); };
+        upd.Start();
+    }
+
+    // Chamado quando há uma versão nova: pergunta na hora e deixa a barra visível para atualizar depois.
+    void OnUpdateFound(Version nova)
+    {
+        string v = Atualizar.VersaoNova(), nome = (string)FindResource("AppName");
+        UpdateBarText.Text = L.T($"Atualização disponível ({v}) — clique aqui para atualizar",
+                                 $"Update available ({v}) — click here to update",
+                                 $"Actualización disponible ({v}) — haz clic aquí para actualizar");
+        UpdateBar.Visibility = Visibility.Visible;
+        var r = MessageBox.Show(
+            L.T($"Saiu a versão {v}. Quer atualizar agora?",
+                $"Version {v} is out. Update now?",
+                $"Salió la versión {v}. ¿Actualizar ahora?"),
+            nome, MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (r == MessageBoxResult.Yes) Atualizar.Instalar();
+        // Se clicar Não, a barra continua visível; clicar nela atualiza (ver o construtor).
     }
 
     // ---------- janela ----------
@@ -212,48 +255,229 @@ public partial class MainWindow : Window
     void TrySound() { if (settings.Sound) Chime.Play(settings.Chime!, settings.Volume!.Value); }
     void ShowVolume() => VolumeText.Text = Math.Round(settings.Volume!.Value) + "%";
 
-    readonly Dictionary<string, int> voiceSaid = []; // menor aviso de voz já falado para cada boss (20 ou 10)
+    readonly Dictionary<string, int> voiceSaid = []; // menor marca de voz já falada para cada boss (60, 20, 10 ou 0=nasceu); 999 = nada ainda
+    readonly Dictionary<string, DateTime> voiceWhen = []; // o SpawnsUtc que estou seguindo; se mudar, foi uma morte nova e a contagem de voz recomeça
 
-    /// <summary>Avisa por voz a 20s e a 10s de cada nascimento, uma vez cada. Ao marcar o boss de novo, recomeça.</summary>
+    /// <summary>
+    /// Avisa por voz a 20s e a 10s de cada nascimento, uma vez cada. Ao marcar o boss de novo, recomeça.
+    /// A frase começa <b>antes</b> do alvo, pela duração do áudio (nome do boss + frase do aviso), para
+    /// <b>terminar</b> exatamente nos 20s e nos 10s — sem um aviso atropelar o outro.
+    /// </summary>
     void AnnounceVoice(DateTime now)
     {
         if (!(settings.Voice ?? true) || !(IsVisible || inTray) || catalog == null) return;
+        string style = settings.VoiceStyle == "masculina" ? "masculina" : "feminina";
+        string lang = L.Current;
+        bool early = settings.VoiceEarly ?? true;     // aviso ~1 min antes
+        bool spawned = settings.VoiceSpawn ?? true;    // aviso no instante do nascimento
+        bool onlyName = settings.VoiceNameOnly ?? false; // aviso curto: só o nome
         foreach (var t in timers.List)
         {
-            if (t.SpawnsUtc is not { } at) { voiceSaid.Remove(t.Id); continue; }
-            int r = (int)Math.Ceiling((at - now).TotalSeconds);
-            int said = voiceSaid.TryGetValue(t.Id, out int v) ? v : 99;
-            if (r > 20) voiceSaid[t.Id] = 99;
-            else if (r > 10 && said > 20) { voiceSaid[t.Id] = 20; SayIn(t.Id, 20); }
-            else if (r > 0 && r <= 10 && said > 10) { voiceSaid[t.Id] = 10; SayIn(t.Id, 10); }
+            if (t.SpawnsUtc is not { } at) { voiceSaid.Remove(t.Id); voiceWhen.Remove(t.Id); continue; }
+            double rem = (at - now).TotalSeconds;
+            // Morte nova (SpawnsUtc mudou): recomeça a contagem de voz. Sem isso, um boss de respawn curto (<=66s, como
+            // o Guima de 60s) nunca passava por "rem > 66" e, depois do 1º nascimento, ficava com voiceSaid=0 para sempre
+            // — aí nenhum aviso (nem o "nasceu") tocava nas mortes seguintes.
+            if (!voiceWhen.TryGetValue(t.Id, out var quando) || quando != at) { voiceWhen[t.Id] = at; voiceSaid.Remove(t.Id); }
+            if (rem > 66) { voiceSaid[t.Id] = 999; continue; } // longe ainda: nada a fazer (e rearma para o próximo ciclo)
+            // Antecipa pela duração da frase (nome do boss + aviso) para TERMINAR na marca. No modo curto conta só o nome.
+            // Cada clipe dá 0 quando o pacote ainda não chegou (aí o aviso sai em cima da hora, sem antecipar).
+            double nome = Vozes.DurationMs(style, lang, t.Id + ".mp3") / 1000.0;
+            double lead60 = nome + (onlyName ? 0 : Vozes.DurationMs(style, lang, "aviso-60.mp3") / 1000.0);
+            double lead20 = nome + (onlyName ? 0 : Vozes.DurationMs(style, lang, "aviso-20.mp3") / 1000.0);
+            double lead10 = nome + (onlyName ? 0 : Vozes.DurationMs(style, lang, "aviso-10.mp3") / 1000.0);
+            // Primeira vez que vejo este boss já dentro da janela (respawn curto, tipo Kiritomo ~15s, ou o app
+            // acabou de abrir): só anuncio as marcas que ainda estão À FRENTE. As que já passaram eu marco sem
+            // falar — assim nunca digo "20 segundos" quando faltam 15, nem "1 minuto" num boss que nasce em 40s.
+            if (!voiceSaid.TryGetValue(t.Id, out int said))
+            {
+                said = 999;
+                if (rem <= 60 + lead60) said = 60;
+                if (rem <= 20 + lead20) said = 20;
+                if (rem <= 10 + lead10) said = 10;
+                if (rem <= 0) said = 0;
+                voiceSaid[t.Id] = said;
+            }
+            if (early && rem <= 60 + lead60 && rem > 20 + lead20 && said > 60) { voiceSaid[t.Id] = 60; SayIn(t.Id, 60); }
+            else if (rem <= 20 + lead20 && rem > 10 + lead10 && said > 20) { voiceSaid[t.Id] = 20; SayIn(t.Id, 20); }
+            else if (rem <= 10 + lead10 && rem > 0 && said > 10) { voiceSaid[t.Id] = 10; SayIn(t.Id, 10); }
+            else if (spawned && rem <= 0 && rem > -15 && said > 0) { voiceSaid[t.Id] = 0; SayIn(t.Id, 0); } // nasceu agora
         }
     }
 
+    // seconds: 60/20/10 = aviso antes do nascimento; 0 = anúncio no instante em que nasce ("nasceu").
     async void SayIn(string id, int seconds)
     {
         if (catalog?.Boss(id) is not { } boss) return;
-        // Frases mais humanas: um aviso ao longe (20s) e um lembrete próximo (10s), com pausas naturais.
-        string text = seconds > 10
-            ? L.T($"Fica de olho. O {boss.Name} vai renascer em {seconds} segundos.",
-                  $"Heads up. {boss.Name} is about to respawn in {seconds} seconds.",
-                  $"Atento. El {boss.Name} va a reaparecer en {seconds} segundos.")
-            : L.T($"Prepara, que o {boss.Name} renasce em {seconds} segundos.",
-                  $"Get ready, {boss.Name} respawns in {seconds} seconds.",
-                  $"Prepárate, el {boss.Name} reaparece en {seconds} segundos.");
-        // Áudios gravados e protegidos (ver Vozes): toca o nome do boss e depois a frase do aviso, decifrando
-        // cada clipe num arquivo temporário. Faltando algum, cai para a voz do Windows com o texto acima.
+        bool onlyName = settings.VoiceNameOnly ?? false;
+        // Texto de reserva (voz do Windows), caso falte algum clipe gravado.
+        string text = seconds switch
+        {
+            60 => L.T($"Fica de olho. O {boss.Name} nasce em um minuto.",
+                      $"Heads up. {boss.Name} spawns in one minute.",
+                      $"Atento. El {boss.Name} aparece en un minuto."),
+            0  => L.T($"O {boss.Name} nasceu agora.",
+                      $"{boss.Name} just spawned.",
+                      $"El {boss.Name} acaba de aparecer."),
+            > 10 => L.T($"Fica de olho. O {boss.Name} vai renascer em {seconds} segundos.",
+                      $"Heads up. {boss.Name} is about to respawn in {seconds} seconds.",
+                      $"Atento. El {boss.Name} va a reaparecer en {seconds} segundos."),
+            _  => L.T($"Prepara, que o {boss.Name} renasce em {seconds} segundos.",
+                      $"Get ready, {boss.Name} respawns in {seconds} seconds.",
+                      $"Prepárate, el {boss.Name} reaparece en {seconds} segundos."),
+        };
+        if (onlyName && seconds != 0) text = boss.Name; // aviso curto: só o nome (o "nasceu" é o próprio momento, mantém a frase)
+        // Áudios gravados e protegidos (ver Vozes): toca o nome do boss e depois a frase (aviso-60/20/10 ou "nasceu"),
+        // decifrando cada clipe num arquivo temporário. No modo curto, só o nome. Faltando clipe, cai para a voz do Windows.
         string style = settings.VoiceStyle == "masculina" ? "masculina" : "feminina";
         string? nome = await Vozes.Clip(style, L.Current, id + ".mp3");
-        string? aviso = await Vozes.Clip(style, L.Current, $"aviso-{seconds}.mp3");
-        if (nome != null && aviso != null) Voice.PlayTemp(new[] { nome, aviso }, settings.Volume ?? 70);
-        else { Vozes.Discard(nome); Vozes.Discard(aviso); Voice.Say(text, L.Current, settings.Volume ?? 70); }
+        string? segundo = null;
+        if (seconds == 0) segundo = await Vozes.Clip(style, L.Current, "nasceu.mp3");
+        else if (!onlyName) segundo = await Vozes.Clip(style, L.Current, $"aviso-{seconds}.mp3");
+        bool curtoSoNome = onlyName && seconds != 0; // só o nome: não precisa do segundo clipe
+        if (nome != null && (segundo != null || curtoSoNome))
+            Voice.PlayTemp(segundo != null ? new[] { nome, segundo } : new[] { nome }, settings.Volume ?? 70);
+        else if (nome == null && segundo != null) // nome não gravado (ex.: boss de teste "Guima"), mas o aviso sim: toca só o aviso gravado
+            Voice.PlayTemp(new[] { segundo }, settings.Volume ?? 70);
+        else { Vozes.Discard(nome); Vozes.Discard(segundo); Voice.Say(text, L.Current, settings.Volume ?? 70); }
+    }
+
+    // Neve do tema de Natal: flocos brancos caindo de leve por cima da janela. Só roda com o tema ligado.
+    void StartSnow()
+    {
+        if (snowStarted) return;
+        snowStarted = true;
+        var rnd = new Random();
+        string[] flocos = { "\u2744", "\u2745", "\u2746" }; // ❄ ❅ ❆
+        for (int i = 0; i < 18; i++)
+        {
+            var floco = new TextBlock
+            {
+                Text = flocos[rnd.Next(flocos.Length)],
+                Foreground = Brushes.White,
+                FontSize = rnd.Next(8, 18),
+                Opacity = 0.35 + rnd.NextDouble() * 0.5,
+                IsHitTestVisible = false,
+            };
+            floco.Effect = new DropShadowEffect { ShadowDepth = 0, BlurRadius = 3, Color = Colors.White, Opacity = 0.6 };
+            Snow.Children.Add(floco);
+            Cair(floco, rnd);
+        }
+    }
+
+    // Faz um floco cair do topo até embaixo com uma leve oscilação; ao chegar embaixo, recomeça no topo noutro lugar.
+    void Cair(TextBlock floco, Random rnd)
+    {
+        double w = Snow.ActualWidth > 0 ? Snow.ActualWidth : Width;
+        double h = Snow.ActualHeight > 0 ? Snow.ActualHeight : Height;
+        double x = rnd.NextDouble() * Math.Max(w - 12, 12);
+        double dur = 6 + rnd.NextDouble() * 7;      // 6–13s para descer
+        double atraso = rnd.NextDouble() * 6;        // começa espalhado no tempo
+        Canvas.SetLeft(floco, x);
+        var descer = new DoubleAnimation(-20, h + 20, TimeSpan.FromSeconds(dur)) { BeginTime = TimeSpan.FromSeconds(atraso) };
+        descer.Completed += (_, _) => Cair(floco, rnd); // recomeça no topo, nova posição
+        var balancar = new DoubleAnimation(x - 11, x + 11, TimeSpan.FromSeconds(dur / 2)) { BeginTime = TimeSpan.FromSeconds(atraso), AutoReverse = true };
+        floco.BeginAnimation(Canvas.TopProperty, descer);
+        floco.BeginAnimation(Canvas.LeftProperty, balancar);
+    }
+
+    // ---- Fogos de artifício (tema de Ano Novo) ----
+    static readonly string[] CoresFogos = { "#FFD36A", "#FF6B5E", "#F2EEE6", "#7FD08A", "#6AB8FF", "#D64541" };
+    int fogosN; // conta os estouros, para mostrar o "2027" de vez em quando
+
+    void StartFogos()
+    {
+        if (fogosStarted) return;
+        fogosStarted = true;
+        AgendarFoguete(new Random());
+    }
+
+    // Agenda o próximo foguete num intervalo aleatório, para não saírem todos juntos.
+    void AgendarFoguete(Random rnd)
+    {
+        var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900 + rnd.Next(1500)) };
+        t.Tick += (_, _) => { t.Stop(); Foguete(rnd); AgendarFoguete(rnd); };
+        t.Start();
+    }
+
+    // Um foguete sobe do rodapé até um ponto alto e, ao chegar lá, estoura.
+    void Foguete(Random rnd)
+    {
+        double w = Snow.ActualWidth > 0 ? Snow.ActualWidth : Width;
+        double h = Snow.ActualHeight > 0 ? Snow.ActualHeight : Height;
+        if (w < 24 || h < 24) return;
+        double bx = 24 + rnd.NextDouble() * Math.Max(w - 48, 1); // onde vai estourar (x)
+        double by = h * (0.16 + rnd.NextDouble() * 0.30);        // altura do estouro
+        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(CoresFogos[rnd.Next(CoresFogos.Length)]));
+        var foguete = new TextBlock { Text = "\u2022", Foreground = brush, FontSize = 10, IsHitTestVisible = false }; // •
+        foguete.Effect = new DropShadowEffect { ShadowDepth = 0, BlurRadius = 6, Color = brush.Color, Opacity = 0.9 };
+        Canvas.SetLeft(foguete, bx);
+        Canvas.SetTop(foguete, h);
+        Snow.Children.Add(foguete);
+        var subir = new DoubleAnimation(h, by, TimeSpan.FromSeconds(0.55 + rnd.NextDouble() * 0.25))
+            { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } };
+        subir.Completed += (_, _) => { Snow.Children.Remove(foguete); Estourar(bx, by, brush.Color, rnd); };
+        foguete.BeginAnimation(Canvas.TopProperty, subir);
+    }
+
+    // Estouro: várias partículas saindo do ponto, com leve queda, sumindo. De vez em quando mostra o ano.
+    void Estourar(double bx, double by, Color cor, Random rnd)
+    {
+        int n = 20 + rnd.Next(10);
+        for (int i = 0; i < n; i++)
+        {
+            double ang = Math.PI * 2 * i / n + rnd.NextDouble() * 0.2;
+            double raio = 24 + rnd.NextDouble() * 46;
+            double tx = bx + Math.Cos(ang) * raio;
+            double ty = by + Math.Sin(ang) * raio + 14; // +14 = leve gravidade para baixo
+            var p = new TextBlock { Text = "\u2022", Foreground = new SolidColorBrush(cor), FontSize = rnd.Next(7, 12), IsHitTestVisible = false };
+            p.Effect = new DropShadowEffect { ShadowDepth = 0, BlurRadius = 5, Color = cor, Opacity = 0.9 };
+            Canvas.SetLeft(p, bx);
+            Canvas.SetTop(p, by);
+            Snow.Children.Add(p);
+            double dur = 0.8 + rnd.NextDouble() * 0.6;
+            var ax = new DoubleAnimation(bx, tx, TimeSpan.FromSeconds(dur)) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } };
+            var ay = new DoubleAnimation(by, ty, TimeSpan.FromSeconds(dur)) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } };
+            var af = new DoubleAnimation(1, 0, TimeSpan.FromSeconds(dur)) { BeginTime = TimeSpan.FromSeconds(dur * 0.4) };
+            af.Completed += (_, _) => Snow.Children.Remove(p);
+            p.BeginAnimation(Canvas.LeftProperty, ax);
+            p.BeginAnimation(Canvas.TopProperty, ay);
+            p.BeginAnimation(UIElement.OpacityProperty, af);
+        }
+        if (++fogosN % 3 == 0) MostrarAno(bx, by);
+    }
+
+    // Mostra "2027" no ponto do estouro, crescendo e sumindo.
+    void MostrarAno(double bx, double by)
+    {
+        var ano = new TextBlock
+        {
+            Text = "2027",
+            Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FFD36A")),
+            FontSize = 20,
+            FontWeight = FontWeights.Bold,
+            IsHitTestVisible = false,
+            RenderTransformOrigin = new Point(0.5, 0.5),
+        };
+        ano.Effect = new DropShadowEffect { ShadowDepth = 0, BlurRadius = 8, Color = Colors.Orange, Opacity = 0.9 };
+        var escala = new ScaleTransform(0.6, 0.6);
+        ano.RenderTransform = escala;
+        Canvas.SetLeft(ano, bx - 24);
+        Canvas.SetTop(ano, by - 14);
+        Snow.Children.Add(ano);
+        var cresce = new DoubleAnimation(0.6, 1.25, TimeSpan.FromSeconds(1.3)) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } };
+        var some = new DoubleAnimation(1, 0, TimeSpan.FromSeconds(1.3)) { BeginTime = TimeSpan.FromSeconds(0.5) };
+        some.Completed += (_, _) => Snow.Children.Remove(ano);
+        escala.BeginAnimation(ScaleTransform.ScaleXProperty, cresce);
+        escala.BeginAnimation(ScaleTransform.ScaleYProperty, cresce);
+        ano.BeginAnimation(UIElement.OpacityProperty, some);
     }
 
     void ShowSound()
     {
         SoundState.Text = settings.Sound ? L.T("O som está ligado.", "Sound is on.", "El sonido está activado.") : L.T("O som está desligado.", "Sound is off.", "El sonido está desactivado.");
         SoundSwitch.Content = settings.Sound ? L.T("Desligar", "Turn off", "Apagar") : L.T("Ligar", "Turn on", "Encender");
-        VoiceLabel.Text = L.T("Aviso por voz (20s e 10s antes)", "Voice alert (20s and 10s before)", "Aviso por voz (20s y 10s antes)");
+        VoiceLabel.Text = L.T("Aviso por voz", "Voice alert", "Aviso por voz");
         VoiceSwitch.Content = (settings.Voice ?? true) ? L.T("Desligar", "Turn off", "Apagar") : L.T("Ligar", "Turn on", "Encender");
         VoiceStyleLabel.Text = L.T("Estilo da voz", "Voice style", "Estilo de voz");
         VoiceChoices.Children.Clear();
@@ -278,6 +502,15 @@ public partial class MainWindow : Window
             };
             VoiceChoices.Children.Add(b);
         }
+        VoiceMoreLabel.Text = L.T("Mais avisos (quando a voz está ligada)", "More alerts (when voice is on)", "Más avisos (con la voz activada)");
+        bool early = settings.VoiceEarly ?? true, spawned = settings.VoiceSpawn ?? true, onlyName = settings.VoiceNameOnly ?? false;
+        VoiceEarlyLabel.Text = L.T("Avisar 1 min antes", "Warn 1 min before", "Avisar 1 min antes");
+        VoiceSpawnLabel.Text = L.T("Avisar quando nascer", "Announce on spawn", "Avisar al aparecer");
+        VoiceNameOnlyLabel.Text = L.T("Aviso curto (só o nome)", "Short alert (name only)", "Aviso corto (solo el nombre)");
+        string on = L.T("Ligado", "On", "Activado"), off = L.T("Desligado", "Off", "Desactivado");
+        VoiceEarlySwitch.Style = Look(early ? "Main" : "Choice"); VoiceEarlySwitch.Content = early ? on : off;
+        VoiceSpawnSwitch.Style = Look(spawned ? "Main" : "Choice"); VoiceSpawnSwitch.Content = spawned ? on : off;
+        VoiceNameOnlySwitch.Style = Look(onlyName ? "Main" : "Choice"); VoiceNameOnlySwitch.Content = onlyName ? on : off;
         VolumeLabel.Text = L.T("Volume", "Volume", "Volumen");
         Label(VolumeSlider, L.T("Volume do aviso", "Alert volume", "Volumen del aviso"));
         ShowVolume();
@@ -415,6 +648,9 @@ public partial class MainWindow : Window
         Label(CloseButton, L.T("Fechar", "Close", "Cerrar"));
         Label(TrayButton, L.T("Minimizar para a bandeja", "Minimize to the tray", "Minimizar a la bandeja"));
         Label(CompactButton, settings.Compact ? L.T("Mostrar tudo", "Show everything", "Mostrar todo") : L.T("Mostrar só os tempos", "Show only the timers", "Mostrar solo los tiempos"));
+        GuimaLabel.Text = L.T("Uma ferramenta da Guima", "A Guima tool", "Una herramienta de Guima");
+        GuimaButton.Content = "guima.net";
+        GuimaButton.ToolTip = L.T("Abrir o site da Guima (guima.net)", "Open the Guima site (guima.net)", "Abrir el sitio de Guima (guima.net)");
         AuthorLabel.Text = L.T("Criador", "Creator", "Creador");
         SourceLabel.Text = L.T("Fontes", "Sources", "Fuentes");
         Disclaimer.Text = L.T("Projeto independente, de fã para fã. Não temos vínculo com o Nin Online nem com o NinScroll.",

@@ -14,9 +14,26 @@ public partial class App : Application
     {
         base.OnStartup(e);
         only = new Mutex(true, "ShinobiScroll", out bool first);
+        // Acabou de se atualizar: dá um tempo para a versão antiga terminar de fechar antes de assumir.
+        if (!first && Array.IndexOf(e.Args, "--atualizado") >= 0)
+            for (int i = 0; i < 25 && !first; i++) { only.Dispose(); Thread.Sleep(200); only = new Mutex(true, "ShinobiScroll", out first); }
         if (!first) { L.Use(null); MessageBox.Show(L.T("O programa já está aberto.", "The program is already open.", "El programa ya está abierto."), (string)FindResource("AppName")); Shutdown(); return; }
+        Atualizar.LimparSobra(); // apaga a sobra .old de uma atualização anterior, se houver
+
+        // Acabou de atualizar: um splash rápido de "Pronto!" para não dar a sensação de "fechou e abriu do nada".
+        if (Array.IndexOf(e.Args, "--atualizado") >= 0)
+        {
+            L.Use(Settings.Load().Language);
+            var done = new UpdateWindow("");
+            done.Done(L.T("Pronto! Atualizado para a nova versão.", "Done! Updated to the new version.", "¡Listo! Actualizado a la nueva versión."));
+            done.Show();
+            var splash = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.8) };
+            splash.Tick += (s, _) => { ((DispatcherTimer)s!).Stop(); try { done.Close(); } catch (Exception) { } };
+            splash.Start();
+        }
 
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        Tema.Aplicar(Resources); // tema sazonal (ex.: Natal) antes de montar a janela; sem tema, visual padrão
         var main = new MainWindow();
         var wait = new WaitWindow();
         main.Closed += (_, _) => Shutdown();
