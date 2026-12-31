@@ -14,19 +14,29 @@ static class Native
     [DllImport("user32", EntryPoint = "GetWindowLongPtrW")] static extern nint GetWindowLongPtr(nint h, int i);
     [DllImport("user32", EntryPoint = "SetWindowLongPtrW")] static extern nint SetWindowLongPtr(nint h, int i, nint v);
     [DllImport("user32")] static extern bool SetWindowPos(nint h, nint after, int x, int y, int w, int hh, uint flags);
+    [DllImport("user32")] static extern bool GetCursorPos(out POINTL p);
+    [StructLayout(LayoutKind.Sequential)] struct POINTL { public int X, Y; }
+    /// <summary>Posição do cursor na tela, em pixels do dispositivo. Usada só para arrastar o botão flutuante.</summary>
+    public static Point CursorDevice() { GetCursorPos(out var p); return new Point(p.X, p.Y); }
+
     [DllImport("user32")] static extern bool RegisterHotKey(nint h, int id, uint modifiers, uint key);
     [DllImport("user32")] static extern bool UnregisterHotKey(nint h, int id);
 
     delegate bool EachWindow(nint h, nint p);
     [DllImport("user32")] static extern bool EnumWindows(EachWindow f, nint p);
     [DllImport("user32")] static extern bool IsWindowVisible(nint h);
+    [DllImport("user32")] static extern bool IsIconic(nint h); // janela minimizada
+    [DllImport("user32")] static extern nint GetForegroundWindow(); // janela em primeiro plano
     [DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetWindowText(nint h, StringBuilder s, int n);
     [DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetClassName(nint h, StringBuilder s, int n);
 
-    /// <summary>Procura "Nin Online" no título das janelas abertas. Navegador, Discord, pasta e terminal com esse nome não contam.</summary>
-    public static bool GameIsOpen()
+    [DllImport("user32")] static extern bool GetWindowRect(nint h, out RECTL r);
+    [StructLayout(LayoutKind.Sequential)] struct RECTL { public int Left, Top, Right, Bottom; }
+
+    /// <summary>Acha a janela "Nin Online" aberta. Navegador, Discord, pasta e terminal com esse nome não contam.</summary>
+    static nint GameWindow()
     {
-        bool found = false;
+        nint hit = 0;
         EnumWindows((h, _) =>
         {
             var text = new StringBuilder(64);
@@ -34,10 +44,51 @@ static class Native
             var kind = new StringBuilder(64);
             GetClassName(h, kind, 64);
             string k = kind.ToString();
-            found = !(k.StartsWith("Chrome_WidgetWin") || k is "MozillaWindowClass" or "CabinetWClass" or "ConsoleWindowClass" or "CASCADIA_HOSTING_WINDOW_CLASS" or "Notepad");
-            return !found;
+            if (k.StartsWith("Chrome_WidgetWin") || k is "MozillaWindowClass" or "CabinetWClass" or "ConsoleWindowClass" or "CASCADIA_HOSTING_WINDOW_CLASS" or "Notepad") return true;
+            hit = h;
+            return false;
         }, IntPtr.Zero);
-        return found;
+        return hit;
+    }
+
+    /// <summary>Estado da janela do jogo: fechada (não existe), minimizada (existe mas recolhida) ou aberta (de fato na tela).</summary>
+    public enum GameWin { Closed, Minimized, Open }
+
+    public static GameWin GamePresence()
+    {
+        nint h = GameWindow();
+        if (h == 0) return GameWin.Closed;
+        return IsIconic(h) ? GameWin.Minimized : GameWin.Open;
+    }
+
+    public static bool GameIsOpen() => GamePresence() == GameWin.Open;
+
+    /// <summary>Verdadeiro só quando a janela do jogo existe, não está minimizada e é a janela em primeiro plano (ativa). Usado para esconder o botão flutuante quando a pessoa sai do jogo sem minimizá-lo.</summary>
+    public static bool GameForeground()
+    {
+        nint h = GameWindow();
+        return h != 0 && !IsIconic(h) && GetForegroundWindow() == h;
+    }
+
+    [DllImport("user32")] static extern uint GetWindowThreadProcessId(nint h, out uint pid);
+
+    /// <summary>Verdadeiro quando a janela em primeiro plano pertence ao PRÓPRIO programa (a pessoa está usando o menu, a busca etc.). Assim o menu não some enquanto ela mexe nele.</summary>
+    public static bool OwnWindowForeground()
+    {
+        nint f = GetForegroundWindow();
+        if (f == 0) return false;
+        GetWindowThreadProcessId(f, out uint pid);
+        return pid == (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
+    }
+
+    /// <summary>Retângulo da janela do jogo (em pixels do dispositivo), ou null se não estiver aberta/minimizada. Usado para ancorar o botão flutuante.</summary>
+    public static Rect? GameRect()
+    {
+        nint h = GameWindow();
+        if (h == 0 || IsIconic(h) || !GetWindowRect(h, out var r)) return null;
+        double w = r.Right - r.Left, hh = r.Bottom - r.Top;
+        if (w <= 0 || hh <= 0) return null;
+        return new Rect(r.Left, r.Top, w, hh);
     }
 
     static nint Handle(Window w) => new WindowInteropHelper(w).Handle;

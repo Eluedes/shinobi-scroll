@@ -40,20 +40,36 @@ public partial class App : Application
         wait.Closed += (_, _) => Shutdown();
         MainWindow = main;
 
-        // A janela só aparece com o jogo aberto. Se ele fechar, o programa volta a esperar.
+        // O programa só aparece com a janela do jogo DE FATO aberta. Minimizado = some tudo (só volta quando o jogo reaparece);
+        // fechado = mostra a janelinha de espera, para a pessoa saber que o programa está rodando.
         int missing = 0;
-        void Apply(bool open)
+        // "ativo" = o jogo está em primeiro plano OU a pessoa está no próprio programa (mexendo no menu/busca).
+        // O programa só aparece quando o jogo está DE FATO na tela; some quando a pessoa sai para outra janela, mesmo sem minimizar.
+        void Apply(Native.GameWin g, bool active)
         {
-            missing = open ? 0 : missing + 1;
-            if (main.InTray) return; // o usuário minimizou para a bandeja: não reabre nem troca as janelas sozinho
-            if (missing == 0 && !main.IsVisible) { wait.Hide(); main.Show(); }
-            // Três faltas seguidas, para uma troca rápida de janela do jogo não esconder tudo.
-            else if (missing > 0 && !wait.IsVisible && (missing >= 3 || !main.IsVisible)) { main.Hide(); wait.Show(); }
+            if (main.InTray) { main.SyncPip(active); return; } // botão flutuante: só aparece quando o jogo está na frente
+            if (g == Native.GameWin.Open && active)
+            {
+                missing = 0;
+                if (!main.IsVisible) { wait.Hide(); main.Show(); }
+            }
+            else if (g == Native.GameWin.Closed)
+            {
+                // Fechado: a janela sumiu. Espera três faltas (troca rápida não esconde tudo) e mostra a janelinha de espera.
+                missing++;
+                if (missing >= 3 || !main.IsVisible) { main.Hide(); if (!wait.IsVisible) wait.Show(); }
+            }
+            else // Minimizado, ou aberto mas em segundo plano (alt-tab/outra janela): some TUDO na hora, sem janelinha de espera.
+            {
+                missing = 0;
+                main.Hide();
+                wait.Hide();
+            }
         }
         // A procura roda fora da thread da janela: mesmo se o desenho da tela estiver ocupado, o aviso de fechado aparece.
         watch = new Timer(_ =>
         {
-            try { bool open = Native.GameIsOpen(); Dispatcher.Invoke(() => Apply(open), DispatcherPriority.Send); }
+            try { var g = Native.GamePresence(); bool active = Native.GameForeground() || Native.OwnWindowForeground(); Dispatcher.Invoke(() => Apply(g, active), DispatcherPriority.Send); }
             catch (Exception) { } // durante o fechamento, o Dispatcher recusa; não faz mal
         }, null, TimeSpan.Zero, TimeSpan.FromSeconds(2));
     }
