@@ -30,6 +30,7 @@ public partial class MainWindow : Window
     public bool InTray => inTray; // enquanto true, o App não reabre a janela sozinho
     System.Windows.Forms.NotifyIcon? tray;
     Balloon? balloon;            // balão de aviso que aparece sobre o jogo
+    FloatingPip? pip;            // botão flutuante que aparece ao minimizar (em vez da bandeja)
     string balloonId = "";       // boss que o balão está mostrando agora
 
     bool loading = true;
@@ -78,7 +79,8 @@ public partial class MainWindow : Window
         var ver = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
         VersionLabel.Text = "Shinobi Scroll v" + ver!.Major + "." + ver.Minor;
         CompactButton.Click += (_, _) => { settings.Compact = !settings.Compact; ShowCompact(); Save(); };
-        TrayButton.Click += (_, _) => HideToTray();
+        TrayButton.Click += (_, _) => Minimize();
+        MinModeSwitch.Click += (_, _) => { settings.MinimizePip = !(settings.MinimizePip ?? true); ShowSound(); Save(); };
         BossesTab.Click += (_, _) => ShowTab(Tab.Bosses);
         MonstersTab.Click += (_, _) => ShowTab(Tab.Monsters);
         ItemsTab.Click += (_, _) => ShowTab(Tab.Items);
@@ -103,7 +105,7 @@ public partial class MainWindow : Window
         };
         Deactivated += (_, _) => Native.CanTakeFocus(this, false);
         SizeChanged += (_, _) => { if (!settings.Compact) fullHeight = Height; };
-        Closed += (_, _) => { Save(); tray?.Dispose(); balloon?.Close(); };
+        Closed += (_, _) => { Save(); tray?.Dispose(); balloon?.Close(); pip?.Close(); };
         Loaded += async (_, _) => await LoadCatalog();
 
         ShowTab(Tab.Bosses);
@@ -181,6 +183,13 @@ public partial class MainWindow : Window
         tray.ContextMenuStrip = menu;
     }
 
+    /// <summary>Minimiza do jeito escolhido nas Configurações: botão flutuante (padrão) ou bandeja.</summary>
+    void Minimize()
+    {
+        if (settings.MinimizePip ?? true) HideToPip();
+        else HideToTray();
+    }
+
     /// <summary>Esconde a janela e deixa só o ícone na bandeja. Os tempos continuam contando.</summary>
     void HideToTray()
     {
@@ -191,13 +200,44 @@ public partial class MainWindow : Window
         Hide();
     }
 
-    /// <summary>Volta da bandeja: fecha o balão, some o ícone e mostra a janela de novo.</summary>
+    /// <summary>Esconde a janela e deixa um botãozinho flutuante na tela, por cima do jogo. Os tempos continuam contando.</summary>
+    void HideToPip()
+    {
+        inTray = true;
+        pip ??= NewPip();
+        pip.Show();
+        pip.Place(settings.PipX, settings.PipY); // depois do Show: só aí dá para converter as coordenadas e ancorar na janela do jogo
+        Native.CanTakeFocus(pip, false);
+        Hide();
+    }
+
+    /// <summary>Minimizado no botão flutuante: some com o botão quando o jogo fecha ou é minimizado, e traz de volta (no canto do jogo) quando ele reaparece.</summary>
+    public void SyncPip(bool gameForeground)
+    {
+        if (!inTray || pip == null) return; // só vale quando está minimizado no botão flutuante
+        if (gameForeground)
+        {
+            if (!pip.IsVisible) { pip.Show(); pip.Place(settings.PipX, settings.PipY); Native.CanTakeFocus(pip, false); }
+        }
+        else if (pip.IsVisible) pip.Hide(); // jogo em segundo plano (alt-tab, clicou noutra janela): esconde o botão
+    }
+
+    FloatingPip NewPip()
+    {
+        var p = new FloatingPip();
+        p.Clicked += RestoreFromTray;
+        p.Moved += (x, y) => { settings.PipX = x; settings.PipY = y; Save(); };
+        return p;
+    }
+
+    /// <summary>Volta da bandeja ou do botão flutuante: fecha o balão, some o ícone/botão e mostra a janela de novo.</summary>
     public void RestoreFromTray()
     {
         inTray = false;
         balloon?.Hide();
         balloonId = "";
         if (tray != null) tray.Visible = false;
+        pip?.Hide();
         Show();
         Native.KeepOnTop(this);
     }
@@ -206,6 +246,7 @@ public partial class MainWindow : Window
     {
         if (tray != null) { tray.Visible = false; tray.Dispose(); tray = null; }
         balloon?.Close();
+        pip?.Close();
         Application.Current.Shutdown();
     }
 
@@ -511,6 +552,11 @@ public partial class MainWindow : Window
         VoiceEarlySwitch.Style = Look(early ? "Main" : "Choice"); VoiceEarlySwitch.Content = early ? on : off;
         VoiceSpawnSwitch.Style = Look(spawned ? "Main" : "Choice"); VoiceSpawnSwitch.Content = spawned ? on : off;
         VoiceNameOnlySwitch.Style = Look(onlyName ? "Main" : "Choice"); VoiceNameOnlySwitch.Content = onlyName ? on : off;
+        ConfigWindowLabel.Text = L.T("Janela", "Window", "Ventana");
+        MinModeLabel.Text = L.T("Ao minimizar", "When minimized", "Al minimizar");
+        MinModeSwitch.Content = (settings.MinimizePip ?? true)
+            ? L.T("Botão flutuante", "Floating button", "Botón flotante")
+            : L.T("Bandeja", "Tray", "Bandeja");
         VolumeLabel.Text = L.T("Volume", "Volume", "Volumen");
         Label(VolumeSlider, L.T("Volume do aviso", "Alert volume", "Volumen del aviso"));
         ShowVolume();
@@ -646,7 +692,7 @@ public partial class MainWindow : Window
         SiteButton.ToolTip = L.T("Abrir o site ninscroll.app no navegador", "Open ninscroll.app in the browser", "Abrir ninscroll.app en el navegador");
         Label(CreditsButton, L.T("Créditos", "Credits", "Créditos"));
         Label(CloseButton, L.T("Fechar", "Close", "Cerrar"));
-        Label(TrayButton, L.T("Minimizar para a bandeja", "Minimize to the tray", "Minimizar a la bandeja"));
+        Label(TrayButton, L.T("Minimizar", "Minimize", "Minimizar"));
         Label(CompactButton, settings.Compact ? L.T("Mostrar tudo", "Show everything", "Mostrar todo") : L.T("Mostrar só os tempos", "Show only the timers", "Mostrar solo los tiempos"));
         GuimaLabel.Text = L.T("Uma ferramenta da Guima", "A Guima tool", "Una herramienta de Guima");
         GuimaButton.Content = "guima.net";
@@ -871,23 +917,65 @@ public partial class MainWindow : Window
 
     void Open(Finder f, Entry e) { f.Opened.Push(e); Show(f); }
 
+    /// <summary>Abre a ficha de uma entrada na aba a que ela pertence: item vai para a aba Itens, monstro/boss para a aba Monstros. Assim, clicar num item que o monstro dropa leva a pessoa direto para a aba Itens já mostrando aquele item.</summary>
+    void OpenRouted(Entry e)
+    {
+        bool item = e.Category == "items";
+        var f = item ? items : monsters;
+        ShowTab(item ? Tab.Items : Tab.Monsters);
+        Open(f, e);
+    }
+
     void ShowEntry(Finder f, Entry entry)
     {
         var back = new Button { Style = Look("Flat"), Content = "← " + L.T("Voltar", "Back", "Volver"), Foreground = Paint("Soft"), HorizontalAlignment = HorizontalAlignment.Left };
         back.Click += (_, _) => { f.Opened.Pop(); Show(f); };
         f.View.Children.Add(back);
         f.View.Children.Add(new Border { Padding = new(8, 2, 8, 8), Child = Columns(Picture(entry, 40), Lines(entry.Name, catalog!.Detail(entry, full: true)), null) });
+        // Item que vem em várias raridades de mesmo nome: os atributos aparecem em abas (uma por raridade), aqui na própria ficha.
+        var variants = catalog.Variants(entry);
+        if (variants.Count > 0) f.View.Children.Add(VariantCard(variants));
         var sections = catalog.Describe(entry);
         foreach (var s in sections)
         {
             f.View.Children.Add(new Border { Background = Paint("Band"), Padding = new(8, 4, 8, 4), Child = new TextBlock { Text = s.Title, FontWeight = FontWeights.SemiBold, Foreground = Paint("Soft") } });
             foreach (var l in s.Lines)
                 f.View.Children.Add(
-                    l.Item is { } other ? Row(other, l.Title, l.Detail, l.Right, () => Open(f, other))
+                    l.Item is { } other ? Row(other, l.Title, l.Detail, l.Right, () => OpenRouted(other))
                     : l.Map != "" ? MapRow(l.Title, l.Map, l.MapId)
                     : new Border { Padding = new(8, 5, 8, 5), BorderBrush = Paint("Line"), BorderThickness = new(0, 0, 0, 1), Child = Columns(null, Lines(l.Title, l.Detail, 0), Right(l.Right)) });
         }
-        if (sections.Count == 0) f.View.Children.Add(Text(L.T("O NinScroll ainda não informa de onde vem este item.", "NinScroll does not list where this item comes from yet.", "NinScroll todavía no indica de dónde sale este objeto."), 10));
+        if (sections.Count == 0 && variants.Count == 0) f.View.Children.Add(Text(L.T("O NinScroll ainda não informa de onde vem este item.", "NinScroll does not list where this item comes from yet.", "NinScroll todavía no indica de dónde sale este objeto."), 10));
+    }
+
+    /// <summary>Cartão de atributos com abas de raridade: uma aba por raridade (Raro, Único…); clicar troca os status mostrados, tudo dentro da própria ficha do item.</summary>
+    UIElement VariantCard(List<(string Rarity, List<Core.Line> Stats)> variants)
+    {
+        var card = new StackPanel();
+        card.Children.Add(new Border { Background = Paint("Band"), Padding = new(8, 4, 8, 4), Child = new TextBlock { Text = L.T("Atributos", "Attributes", "Atributos"), FontWeight = FontWeights.SemiBold, Foreground = Paint("Soft") } });
+        var tabs = new WrapPanel { Margin = new(8, 6, 8, 0) };
+        var body = new StackPanel { Margin = new(0, 2, 0, 0) };
+        var buttons = new List<Button>();
+        void Select(int pick)
+        {
+            body.Children.Clear();
+            foreach (var l in variants[pick].Stats)
+                body.Children.Add(new Border { Padding = new(8, 5, 8, 5), BorderBrush = Paint("Line"), BorderThickness = new(0, 0, 0, 1), Child = Columns(null, Lines(l.Title, l.Detail, 0), Right(l.Right)) });
+            for (int j = 0; j < buttons.Count; j++) buttons[j].BorderBrush = j == pick ? Paint("Hot") : Brushes.Transparent;
+        }
+        for (int i = 0; i < variants.Count; i++)
+        {
+            int idx = i;
+            var b = new Button { Style = Look("Flat"), Content = variants[i].Rarity, Margin = new(0, 0, 6, 4), Padding = new(8, 3, 8, 3), BorderThickness = new(0, 0, 0, 2), FontWeight = FontWeights.SemiBold };
+            b.Click += (_, _) => Select(idx);
+            AutomationProperties.SetName(b, variants[i].Rarity);
+            buttons.Add(b);
+            tabs.Children.Add(b);
+        }
+        card.Children.Add(tabs);
+        card.Children.Add(body);
+        Select(0);
+        return card;
     }
 
     // ---------- peças ----------

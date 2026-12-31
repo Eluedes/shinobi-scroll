@@ -122,6 +122,13 @@
                 <Border Background="{StaticResource Band}" CornerRadius="3" Padding="8,4" Margin="0,0,8,0"><TextBlock x:Name="HotkeyText" FontWeight="SemiBold" VerticalAlignment="Center" AutomationProperties.AutomationId="HotkeyText"/></Border>
               </DockPanel>
               <TextBlock x:Name="HotkeyWarn" Style="{StaticResource Small}" Foreground="{StaticResource Soft}" Margin="0,2,0,6" Visibility="Collapsed"/>
+
+              <TextBlock x:Name="ConfigWindowLabel" FontWeight="SemiBold" Foreground="{StaticResource Soft}" Margin="0,4,0,0"/>
+              <DockPanel Margin="0,4,0,2">
+                <Button x:Name="MinModeSwitch" DockPanel.Dock="Right" Style="{StaticResource Main}" FontSize="12" MinWidth="120" Height="26" Padding="8,0" AutomationProperties.AutomationId="MinModeSwitch"/>
+                <TextBlock x:Name="MinModeLabel" Style="{StaticResource Small}" VerticalAlignment="Center"/>
+              </DockPanel>
+
               <Button x:Name="ConfigClose" Style="{StaticResource Main}" HorizontalAlignment="Center" Margin="0,10,0,2"/>
             </StackPanel>
           </ScrollViewer>

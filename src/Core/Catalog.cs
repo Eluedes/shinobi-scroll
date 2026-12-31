@@ -40,6 +40,18 @@ public sealed class Entry
     public Recipe? Recipe { get; }
     public string Key => Category + "/" + Id;
 
+    /// <summary>Tipo do item no jogo (Ring, Vest, ...), vazio quando não informado.</summary>
+    public string GameType { get; }
+    public double? Price { get; }
+    /// <summary>Atributos exigidos para usar o item (ex.: Força 60).</summary>
+    public List<(string Stat, double Value)> Requirements { get; }
+    /// <summary>Bônus de atributo que o item dá (ex.: +2 Fortitude).</summary>
+    public List<(string Stat, double Value)> Bonuses { get; }
+    /// <summary>Efeitos especiais (roubo de vida, crítico, roubo de chakra, chakra, vida).</summary>
+    public List<(string Stat, double Value)> Specials { get; }
+    /// <summary>Tem atributos de verdade para mostrar (não é só preço).</summary>
+    public bool HasStats => Requirements.Count > 0 || Bonuses.Count > 0 || Specials.Count > 0;
+
     // Lê campo a campo: se o site mudar o formato de um deles, só aquele some, e o resto do catálogo continua abrindo.
     public Entry(XElement x)
     {
@@ -61,12 +73,24 @@ public sealed class Entry
         Aliases = [.. Items(x, "aliases").Select(e => e.Value)];
         Links = [.. Items(x, "links").Select(l => new Link(Text(l, "label"), Text(l, "category"), Text(l, "id"), Text(l, "source"), Number(l, "chance"), Number(l, "amount"), Text(l, "rate")))];
         Trades = [.. Items(x, "snowfallTrades").Select(t => Amounts(t, "costs", "quantity"))];
+        GameType = Text(x, "gameType");
+        var det = x.Element("itemDetails");
+        Price = Number(det, "price");
+        Requirements = Pairs(det?.Element("requirements"));
+        Bonuses = Pairs(det?.Element("bonuses"));
+        Specials = [.. new[] { "lifeStealPercent", "criticalRateBonus", "chakraStealPercent", "chakra", "hp" }
+            .Select(k => (Stat: k, Value: Number(det, k))).Where(s => s.Value is > 0).Select(s => (s.Stat, s.Value!.Value))];
         if (Items(x, "recipes").FirstOrDefault() is { } r)
         {
             double min = Number(r, "yield") ?? 1;
             Recipe = new(Text(r, "skill"), Number(r, "level") ?? 0, Number(r, "characterLevel"), Number(r, "successRate"), Text(r, "workbench") == "true", Text(r, "unlock") == "true", min, Number(r, "yieldMax") ?? min, Amounts(r, "ingredients", "qty"));
         }
     }
+
+    // Lê um objeto do JSON (ex.: bonuses, requirements) como pares atributo→número.
+    static List<(string, double)> Pairs(XElement? obj) =>
+        [.. (obj?.Elements() ?? []).Select(e => (e.Name.LocalName, V: double.TryParse(e.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double n) ? (double?)n : null))
+            .Where(p => p.V is > 0 or < 0).Select(p => (p.Item1, p.V!.Value))];
 
     static IEnumerable<XElement> Items(XElement? x, string name) => x?.Element(name)?.Elements("item") ?? [];
     static List<Amount> Amounts(XElement x, string list, string quantity) => [.. Items(x, list).Select(i => new Amount(Text(i, "id"), Number(i, quantity) ?? 1))];
@@ -116,6 +140,94 @@ public sealed class Catalog
         "events" => L.T("Evento", "Event", "Evento"),
         _ => "",
     };
+
+    static readonly string[] RarityOrder = ["common", "uncommon", "rare", "unique", "enchanted", "legendary", "premium", "organization", "events"];
+    static int RarityRank(string r) { int i = Array.IndexOf(RarityOrder, r); return i < 0 ? RarityOrder.Length : i; }
+    // "Raro", ou "Raro a Único" quando o mesmo item vem em várias raridades.
+    string RaritySpan(IEnumerable<string> rarities)
+    {
+        var d = rarities.Where(r => r != "").Distinct().OrderBy(RarityRank).ToList();
+        return d.Count == 0 ? "" : d.Count == 1 ? Rarity(d[0]) : Rarity(d[0]) + L.T(" a ", " to ", " a ") + Rarity(d[d.Count - 1]);
+    }
+
+    // Nome do atributo do jogo (STR/FORT/INT/AGI/CHI e os efeitos especiais).
+    static string Attr(string k) => k switch
+    {
+        "strength" => L.T("Força", "Strength", "Fuerza"),
+        "fortitude" => L.T("Fortitude", "Fortitude", "Fortaleza"),
+        "agility" => L.T("Agilidade", "Agility", "Agilidad"),
+        "intellect" => L.T("Intelecto", "Intellect", "Intelecto"),
+        "chakra" => "Chakra",
+        "hp" => L.T("Vida", "HP", "Vida"),
+        "lifeStealPercent" => L.T("Roubo de vida", "Life steal", "Robo de vida"),
+        "criticalRateBonus" => L.T("Crítico", "Critical rate", "Crítico"),
+        "chakraStealPercent" => L.T("Roubo de chakra", "Chakra steal", "Robo de chakra"),
+        _ => k,
+    };
+
+    static string ItemType(string g) => g switch
+    {
+        "Ring" => L.T("Anel", "Ring", "Anillo"),
+        "Vest" => L.T("Colete", "Vest", "Chaleco"),
+        "Shirt" => L.T("Camisa", "Shirt", "Camisa"),
+        "Hat" => L.T("Chapéu", "Hat", "Sombrero"),
+        "Pants" => L.T("Calça", "Pants", "Pantalón"),
+        "Shoes" => L.T("Calçado", "Shoes", "Calzado"),
+        "Mask" => L.T("Máscara", "Mask", "Máscara"),
+        "Accessory" => L.T("Acessório", "Accessory", "Accesorio"),
+        "Rod" => L.T("Vara de pesca", "Fishing rod", "Caña"),
+        "Manual" => "Manual",
+        "Cast" => L.T("Molde", "Cast", "Molde"),
+        "Scroll" => L.T("Pergaminho", "Scroll", "Pergamino"),
+        "Consumable" => L.T("Consumível", "Consumable", "Consumible"),
+        _ => g,
+    };
+
+    static bool IsPercent(string k) => k is "lifeStealPercent" or "chakraStealPercent";
+    static string SpecialText((string Stat, double Value) s) => IsPercent(s.Stat) ? Attr(s.Stat) + " " + Number(s.Value) + "%" : Attr(s.Stat) + " +" + Number(s.Value);
+
+    // Linhas de atributos de um item (tipo, nível, raridade, requisitos, bônus, efeitos, preço).
+    IEnumerable<Line> StatLines(Entry e)
+    {
+        var lines = new List<Line>();
+        void Row(string s) { if (s != "") lines.Add(new Line(s)); }
+        Row(Join(ItemType(e.GameType), e.Level is > 0 and { } n ? L.T("Nível ", "Level ", "Nivel ") + Number(n) : "", Rarity(e.Rarity)));
+        if (e.Requirements.Count > 0) Row(L.T("Requer: ", "Requires: ", "Requiere: ") + string.Join(", ", e.Requirements.Select(r => Attr(r.Stat) + " " + Number(r.Value))));
+        foreach (var b in e.Bonuses) Row("+" + Number(b.Value) + " " + Attr(b.Stat));
+        foreach (var s in e.Specials) Row(SpecialText(s));
+        if (e.Price is > 0 and { } p) Row(L.T("Preço: ", "Price: ", "Precio: ") + Number(p));
+        return lines;
+    }
+
+    // Atributos de uma raridade (um grupo de variantes de mesmo nome e mesma raridade), SEM repetir a raridade (ela é o rótulo da aba).
+    // Usa a variante mais completa como base e junta os efeitos (ex.: roubo de vida) de todas, sem duplicar linhas.
+    IEnumerable<Line> GroupStatLines(List<Entry> group, string gameType)
+    {
+        var b = group.OrderByDescending(e => (e.GameType != "" ? 2 : 0) + e.Requirements.Count + e.Bonuses.Count + (e.Price is > 0 ? 1 : 0)).First();
+        var lines = new List<Line>();
+        void Row(string s) { if (s != "" && lines.All(l => l.Title != s)) lines.Add(new Line(s)); }
+        Row(Join(ItemType(b.GameType != "" ? b.GameType : gameType), b.Level is > 0 and { } n ? L.T("Nível ", "Level ", "Nivel ") + Number(n) : ""));
+        if (b.Requirements.Count > 0) Row(L.T("Requer: ", "Requires: ", "Requiere: ") + string.Join(", ", b.Requirements.Select(r => Attr(r.Stat) + " " + Number(r.Value))));
+        foreach (var bo in b.Bonuses) Row("+" + Number(bo.Value) + " " + Attr(bo.Stat));
+        foreach (var e in group) foreach (var s in e.Specials) Row(SpecialText(s));
+        if (b.Price is > 0 and { } p) Row(L.T("Preço: ", "Price: ", "Precio: ") + Number(p));
+        return lines;
+    }
+
+    // Todas as variantes de mesmo nome de um item (ex.: o anel Raro e o Único), ordenadas por raridade.
+    List<Entry> Family(Entry item) => [.. items.Where(i => i.Entry.Name == item.Name).Select(i => i.Entry).OrderBy(e => RarityRank(e.Rarity))];
+
+    /// <summary>Para a ficha do item: as variantes de mesmo nome agrupadas por raridade, cada grupo com o rótulo da raridade e os seus atributos,
+    /// para a interface mostrar em abas. Vazio quando o item não tem variantes de mesmo nome com atributos.</summary>
+    public List<(string Rarity, List<Line> Stats)> Variants(Entry item)
+    {
+        if (item.Category != "items") return [];
+        var family = Family(item);
+        if (family.Count <= 1 || !family.Any(e => e.HasStats)) return [];
+        var gameType = family.Select(e => e.GameType).FirstOrDefault(g => g != "") ?? "";
+        return family.GroupBy(e => e.Rarity).OrderBy(g => RarityRank(g.Key)).Select(g =>
+            (Rarity(g.Key) is { Length: > 0 } r ? r : g.First().Name, GroupStatLines([.. g], gameType).ToList())).ToList();
+    }
 
     readonly Dictionary<string, Entry> index;
     readonly List<(Entry Entry, string[] Keys)> items, bosses, monsters;
@@ -223,10 +335,21 @@ public sealed class Catalog
 
     static string Odds(Link l) => Join(l.Amount > 1 ? Number(l.Amount!.Value) + "×" : "", l.Chance is { } c ? Number(c) + "%" : l.Rate == "Below 1%" ? L.T("menos de 1%", "under 1%", "menos de 1%") : "");
 
+    // O mesmo item vem no jogo em várias raridades (mesmo nome, ids diferentes). O NinScroll mostra uma linha só;
+    // aqui também: juntamos as variantes de mesmo nome numa linha, com a chance da mais comum e a faixa de raridade.
+    (Line Line, double Chance) DropLine(List<(Link Link, Entry Target)> group)
+    {
+        var best = group.OrderByDescending(x => x.Link.Chance ?? -1).First();
+        bool item = best.Target.Category == "items";
+        string detail = group.Count > 1 && item ? RaritySpan(group.Select(g => g.Target.Rarity))
+            : item ? ItemDetail(best.Target) : L.T("Título", "Title", "Título");
+        return (new Line(best.Target.Name, Odds(best.Link), detail, item ? best.Target : null), best.Link.Chance ?? -1);
+    }
+
     List<Section> DescribeMonster(Entry monster)
     {
-        var drops = Linked(monster, "drops").OrderByDescending(x => x.Link.Chance ?? -1).ThenBy(x => x.Target.Name, StringComparer.Ordinal)
-            .Select(x => new Line(x.Target.Name, Odds(x.Link), x.Target.Category == "items" ? ItemDetail(x.Target) : L.T("Título", "Title", "Título"), x.Target.Category == "items" ? x.Target : null)).ToList();
+        var drops = Linked(monster, "drops").GroupBy(x => (x.Target.Name, x.Target.Category == "items")).Select(g => DropLine([.. g]))
+            .OrderByDescending(d => d.Chance).ThenBy(d => d.Line.Title, StringComparer.Ordinal).Select(d => d.Line).ToList();
         if (drops.Count == 0) drops.Add(new(L.T("O NinScroll ainda não informa drops.", "NinScroll lists no drops yet.", "NinScroll todavía no indica objetos.")));
         var maps = MapLines(monster);
         if (maps.Count == 0) maps.Add(new(monster.InStoryArc ? L.T("Aparece em arco de história", "Appears in a story arc", "Aparece en un arco de historia") : NoMap));
@@ -238,6 +361,10 @@ public sealed class Catalog
         if (item.Category == "bestiary") return DescribeMonster(item);
         var list = new List<Section>();
         void Add(string title, IEnumerable<Line> lines) { var l = lines.ToList(); if (l.Count > 0) list.Add(new(title, l)); }
+
+        // Atributos: se o item vem em várias raridades de mesmo nome (ex.: anel Raro e Único), a interface mostra em abas (Variants());
+        // aqui só entra a seção de atributos quando é item único.
+        if (Variants(item).Count == 0 && item.HasStats) Add(L.T("Atributos", "Attributes", "Atributos"), StatLines(item));
 
         Line Creature((Link Link, Entry Target) x) => new(x.Target.Name + (x.Target.Group == "bosses" ? " (boss)" : ""),
             Odds(x.Link),

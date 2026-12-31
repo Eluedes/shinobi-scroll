@@ -31,6 +31,10 @@ public sealed class Settings
     /// <summary>De 0 a 100. Vazio em configurações salvas antes de o volume existir.</summary>
     [DataMember] public double? Volume;
     [DataMember] public bool Compact;
+    /// <summary>Ao minimizar, mostra um botão flutuante na tela em vez de ir para a bandeja. Vazio começa ligado (botão flutuante).</summary>
+    [DataMember] public bool? MinimizePip;
+    /// <summary>Deslocamento do botão flutuante a partir do canto da janela do Nin Online. NaN usa o canto do jogo.</summary>
+    [DataMember] public double PipX = double.NaN, PipY = double.NaN;
     /// <summary>pt, en ou es. Vazio usa o idioma do Windows.</summary>
     [DataMember] public string? Language;
     /// <summary>Modificadores do atalho (Ctrl=2, Alt=1, Shift=4, Win=8, somados). Vazio usa Ctrl+Shift.</summary>
