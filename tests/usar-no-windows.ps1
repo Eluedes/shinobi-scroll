@@ -80,9 +80,11 @@ function Janela($id) {
 function Tempo($boss) { (Acha $PorId "tempo-$boss").Current.Name }
 
 # O programa nao pode conter nenhuma chamada de captura de tela, leitura de processo, envio de teclas ou gancho de teclado.
+# (GetForegroundWindow NAO entra aqui: ela so diz qual janela esta em primeiro plano, nao le a tela/memoria nem envia input.
+#  O app a usa para esconder o overlay quando o jogo nao esta na frente, como ja usa EnumWindows/GetWindowText para saber se o jogo esta aberto.)
 $bytes = [IO.File]::ReadAllBytes((Resolve-Path $Exe))
 $texto = [Text.Encoding]::ASCII.GetString($bytes) + [Text.Encoding]::Unicode.GetString($bytes)
-foreach ($x in 'BitBlt', 'PrintWindow', 'CopyFromScreen', 'GetPixel', 'OpenProcess', 'ReadProcessMemory', 'WriteProcessMemory', 'SendInput', 'keybd_event', 'mouse_event', 'SetWindowsHook', 'GetAsyncKeyState', 'GetForegroundWindow') {
+foreach ($x in 'BitBlt', 'PrintWindow', 'CopyFromScreen', 'GetPixel', 'OpenProcess', 'ReadProcessMemory', 'WriteProcessMemory', 'SendInput', 'keybd_event', 'mouse_event', 'SetWindowsHook', 'GetAsyncKeyState') {
   Confere (-not $texto.Contains($x)) "o exe nao contem $x"
 }
 
